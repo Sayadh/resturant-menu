@@ -18,7 +18,13 @@ const RENDER = '/storage/v1/render/image/public/'
  *               the caller's choice of value (a 300px card asks for 600).
  */
 export const imgUrl = (url: string | null | undefined, width: number, quality = 75): string => {
-  if (!url || !url.includes(OBJECT)) return url ?? ''
+  // Supabase Image Transformations are NOT enabled on this project: every
+  // /render/image/ request answers 403 FeatureNotEnabled and the photo is blank.
+  // Uploads are already baked to 800×600 / 1200×900 WebP in the browser
+  // (processMenuImage), so serve the stored object as-is. Flip this back on
+  // only if transformations get enabled (Pro plan) or images move to our server.
+  const USE_RENDER = false
+  if (!USE_RENDER || !url || !url.includes(OBJECT)) return url ?? ''
   const [base] = url.split('?')
   return `${base.replace(OBJECT, RENDER)}?width=${width}&quality=${quality}`
 }
