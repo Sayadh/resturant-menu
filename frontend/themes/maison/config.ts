@@ -34,8 +34,6 @@ export const maisonColors = {
 export const maisonBrand = {
   name: 'TUN LAHMAJO',
   monogram: 'TL',
-  /** Editorial eyebrow above the wordmark. */
-  established: 'MAISON · EST. 1998',
   city: { AM: 'Երևան', EN: 'Yerevan', RU: 'Ереван' } satisfies LocalizedText,
   kicker: {
     AM: 'Հայկական տուն',
@@ -93,6 +91,8 @@ export const maisonCategories = {
   explore: { AM: 'Բացել', EN: 'Explore', RU: 'Открыть' } satisfies LocalizedText,
   dishesWord: { AM: 'ապրանք', EN: 'items', RU: 'товаров' } satisfies LocalizedText,
   back: { AM: 'Բոլոր բաժինները', EN: 'All sections', RU: 'Все разделы' } satisfies LocalizedText,
+  /** Tapping the active chapter opens this list (jump to a category). */
+  jumpTitle: { AM: 'Անցնել կատեգորիային', EN: 'Jump to a category', RU: 'Перейти к категории' } satisfies LocalizedText,
 } as const
 
 /** Alcohol gets its own label inside the Drinks level (data unchanged). */
@@ -107,6 +107,7 @@ export const maisonSearch = {
   placeholder: { AM: 'Որոնել ուտեստ…', EN: 'Search a dish…', RU: 'Поиск блюда…' } satisfies LocalizedText,
   open: { AM: 'Որոնում', EN: 'Search', RU: 'Поиск' } satisfies LocalizedText,
   results: { AM: 'Արդյունքներ', EN: 'Results', RU: 'Результаты' } satisfies LocalizedText,
+  clear: { AM: 'Մաքրել', EN: 'Clear', RU: 'Очистить' } satisfies LocalizedText,
 } as const
 
 /** Order / basket drawer copy. */
@@ -121,6 +122,14 @@ export const maisonOrder = {
   itemsWord: { AM: 'ապրանք', EN: 'items', RU: 'товаров' } satisfies LocalizedText,
   view: { AM: 'Ընտրություն', EN: 'Selection', RU: 'Выбор' } satisfies LocalizedText,
   add: { AM: 'Ավելացնել', EN: 'Add to selection', RU: 'Добавить' } satisfies LocalizedText,
+} as const
+
+/** Dish detail sheet (opened from a card). */
+export const maisonDetail = {
+  close: { AM: 'Փակել', EN: 'Close', RU: 'Закрыть' } satisfies LocalizedText,
+  less: { AM: 'Պակասեցնել', EN: 'Remove one', RU: 'Убрать одну' } satisfies LocalizedText,
+  more: { AM: 'Ավելացնել ևս մեկը', EN: 'Add one more', RU: 'Добавить ещё' } satisfies LocalizedText,
+  open: { AM: 'Բացել մանրամասները', EN: 'Open details', RU: 'Открыть подробности' } satisfies LocalizedText,
 } as const
 
 /** Footer closing line. */

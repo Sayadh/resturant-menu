@@ -20,6 +20,7 @@ import { UploadsModule } from './uploads/uploads.module'
 import { AiModule } from './ai/ai.module'
 
 import { RequestContextMiddleware } from './common/context/request-context.middleware'
+import { LegacyImageUrlMiddleware } from './uploads/legacy-url.middleware'
 import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { CacheInvalidationInterceptor } from './common/interceptors/cache-invalidation.interceptor'
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter'
@@ -75,5 +76,8 @@ import { RolesGuard } from './common/guards/roles.guard'
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer.apply(RequestContextMiddleware).forRoutes('*')
+    // Old admin tabs may still send Supabase image URLs; map them to local ones
+    // so "was the image replaced?" comparisons don't delete identical files.
+    consumer.apply(LegacyImageUrlMiddleware).forRoutes('*')
   }
 }

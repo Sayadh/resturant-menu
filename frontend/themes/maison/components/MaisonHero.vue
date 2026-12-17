@@ -6,11 +6,17 @@ import { imgUrl } from '~/utils/image'
 // a terracotta call-to-action on the left, a soft rounded, framed cover photo
 // on the right. Cozy, friendly, premium — never dark or cinematic.
 // ─────────────────────────────────────────────────────────────────────────
-import { maisonBrand, maisonHero } from '~/themes/maison/config'
+import { maisonHero } from '~/themes/maison/config'
+// Explicit import: theme folders are not auto-imported — without it the tag
+// rendered as an unknown <maisonlangswitch> and no language switch showed.
+import MaisonLangSwitch from './MaisonLangSwitch.vue'
 
 defineEmits<{ (e: 'enter'): void }>()
 
-const { t } = useLanguage()
+const { t, languages } = useLanguage()
+// The top bar only holds the language switch: with one language there is
+// nothing to show, so the hero starts right at the top.
+const hasLangSwitch = computed(() => languages.value.length > 1)
 const brand = useBrand()
 const menu = useMenuStore()
 
@@ -25,16 +31,18 @@ const heroImage = computed(
 </script>
 
 <template>
-  <section class="relative overflow-hidden bg-[#F5EFF1] pt-24 pb-16 sm:pt-28 sm:pb-24">
+  <section
+    class="relative overflow-hidden bg-[#F5EFF1] pb-16 sm:pb-24"
+    :class="hasLangSwitch ? 'pt-11 sm:pt-16' : 'pt-5 sm:pt-8'"
+  >
     <!-- soft warm glows -->
     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
       <div class="absolute -left-20 top-6 h-72 w-72 rounded-full bg-[#B99768]/35 blur-3xl" />
       <div class="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-[#8C304A]/15 blur-3xl" />
     </div>
 
-    <!-- top bar: established + language -->
-    <div class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-5 sm:px-10">
-      <span class="ms-eyebrow-sm font-sans text-[10px] text-[#74656B]">{{ maisonBrand.established }}</span>
+    <!-- top bar: language -->
+    <div v-if="hasLangSwitch" class="absolute inset-x-0 top-0 z-20 flex items-center justify-end px-4 py-2.5 sm:px-10 sm:py-4">
       <MaisonLangSwitch tone="dark" />
     </div>
 
@@ -50,7 +58,7 @@ const heroImage = computed(
           v-if="brand.logo"
           :src="imgUrl(brand.logo, 256)"
           alt=""
-          class="mx-auto mt-5 h-20 w-20 rounded-full object-cover shadow-[0_16px_30px_-14px_rgba(84,28,46,0.5)] ring-4 ring-white/70 sm:h-24 sm:w-24 lg:mx-0"
+          class="mx-auto mt-4 h-20 w-20 rounded-full object-cover shadow-[0_16px_30px_-14px_rgba(84,28,46,0.5)] ring-4 ring-white/70 sm:h-24 sm:w-24 lg:mx-0"
         />
 
         <h1 class="mt-5 font-serif text-5xl font-semibold leading-[1.02] tracking-tight text-[#2C1B22] sm:text-6xl lg:text-7xl">

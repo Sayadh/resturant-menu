@@ -17,7 +17,7 @@
 export const TENANT_PREFIX = 'restaurants'
 
 export type KeyRejectReason =
-  | 'not-our-storage' // URL doesn't point at our Supabase bucket
+  | 'not-our-storage' // URL doesn't point at one of our storage prefixes
   | 'malformed' // unparsable URL / undecodable key
   | 'unsafe-path' // traversal, empty segment, control chars, backslash
   | 'not-tenant-scoped' // key isn't under restaurants/<id>/...
@@ -28,51 +28,84 @@ export type KeyResult =
   | { ok: false; reason: KeyRejectReason }
 
 /**
- * Extract the storage object key from one of OUR public URLs.
+ * The public URL prefix of a Supabase bucket:
+ *   https://<ref>.supabase.co/storage/v1/object/public/<bucket>/
+ * Returns null when either part is missing/invalid.
+ */
+export function supabasePublicPrefix(baseUrl: string, bucket: string): string | null {
+  if (!baseUrl || !bucket) return null
+  try {
+    const base = new URL(baseUrl)
+    return `${base.origin}/storage/v1/object/public/${bucket}/`
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Extract the storage key from a URL that starts with one of OUR public
+ * prefixes (e.g. "https://menus.am/uploads/" for files on our own disk, or the
+ * legacy Supabase bucket prefix while old URLs still exist in the database).
  * Returns null for anything that isn't ours (foreign CDN, malformed, etc.).
  *
  * Parsing is done with the URL API (not string slicing) so query strings,
  * fragments and odd hosts can't smuggle a different path through.
+ */
+export function keyFromPrefixedUrl(
+  prefixes: readonly (string | null | undefined)[],
+  url: string | null | undefined,
+): string | null {
+  if (!url) return null
+
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return null // malformed → not ours
+  }
+
+  for (const prefix of prefixes) {
+    if (!prefix) continue
+    let p: URL
+    try {
+      p = new URL(prefix)
+    } catch {
+      continue
+    }
+    // Must be the exact same origin as the configured prefix.
+    if (parsed.origin !== p.origin) continue
+    const path = p.pathname.endsWith('/') ? p.pathname : `${p.pathname}/`
+    if (!parsed.pathname.startsWith(path)) continue
+
+    const raw = parsed.pathname.slice(path.length)
+    if (!raw) return null
+
+    // Decode once: keys are stored decoded, and an encoded prefix
+    // ("restaurants%2F<other>") must not slip past the ownership check below.
+    try {
+      return decodeURIComponent(raw)
+    } catch {
+      return null // invalid percent-encoding → refuse
+    }
+  }
+  return null
+}
+
+/**
+ * Extract the storage object key from one of OUR Supabase public URLs.
+ * Kept for the Supabase driver and its regression tests; equivalent to
+ * keyFromPrefixedUrl([supabasePublicPrefix(baseUrl, bucket)], url).
  */
 export function keyFromPublicUrl(
   baseUrl: string,
   bucket: string,
   url: string | null | undefined,
 ): string | null {
-  if (!url || !baseUrl || !bucket) return null
-
-  let parsed: URL
-  let base: URL
-  try {
-    parsed = new URL(url)
-    base = new URL(baseUrl)
-  } catch {
-    return null // malformed → not ours
-  }
-
-  // Must be the exact same origin as our configured Supabase endpoint.
-  if (parsed.origin !== base.origin) return null
-
-  // Only the public-object route is a valid source of deletable keys.
-  const prefix = `/storage/v1/object/public/${bucket}/`
-  if (!parsed.pathname.startsWith(prefix)) return null
-
-  const raw = parsed.pathname.slice(prefix.length)
-  if (!raw) return null
-
-  // Decode once: Supabase stores the key decoded, and an encoded prefix
-  // ("restaurants%2F<other>") must not slip past the ownership check below.
-  let key: string
-  try {
-    key = decodeURIComponent(raw)
-  } catch {
-    return null // invalid percent-encoding → refuse
-  }
-  return key
+  return keyFromPrefixedUrl([supabasePublicPrefix(baseUrl, bucket)], url)
 }
 
 /** Reject anything that could escape or confuse the tenant prefix. */
-function isSafeKey(key: string): boolean {
+export function isSafeKey(key: string): boolean {
   if (!key || key.length > 512) return false
   // Control characters (incl. NUL / newline) and backslashes never appear in
   // a key we generate, and are classic separator-confusion vectors.
@@ -95,15 +128,14 @@ function isSafeKey(key: string): boolean {
  * Ownership is decided by EXACT segment equality (`segments[1] === id`), not
  * `startsWith`, so "restaurants/<id>-other/x.jpg" can never pass as "<id>".
  */
-export function resolveOwnedKey(
-  baseUrl: string,
-  bucket: string,
+export function resolveOwnedKeyFromPrefixes(
+  prefixes: readonly (string | null | undefined)[],
   restaurantId: string | null | undefined,
   url: string | null | undefined,
 ): KeyResult {
   if (!restaurantId) return { ok: false, reason: 'not-tenant-scoped' }
 
-  const key = keyFromPublicUrl(baseUrl, bucket, url)
+  const key = keyFromPrefixedUrl(prefixes, url)
   if (key === null) return { ok: false, reason: url ? 'not-our-storage' : 'malformed' }
   if (!isSafeKey(key)) return { ok: false, reason: 'unsafe-path' }
 
@@ -115,4 +147,14 @@ export function resolveOwnedKey(
   if (segments[1] !== restaurantId) return { ok: false, reason: 'foreign-tenant' }
 
   return { ok: true, key, restaurantId }
+}
+
+/** Supabase-only variant, kept for the existing regression tests. */
+export function resolveOwnedKey(
+  baseUrl: string,
+  bucket: string,
+  restaurantId: string | null | undefined,
+  url: string | null | undefined,
+): KeyResult {
+  return resolveOwnedKeyFromPrefixes([supabasePublicPrefix(baseUrl, bucket)], restaurantId, url)
 }

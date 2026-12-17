@@ -1181,6 +1181,8 @@ const onLogoUpload = async (e: Event) => {
 // hero currently reads this field; other themes ignore it, so the control is
 // shown in the template only while Opaline is the active design.
 const uploadingCover = ref(false)
+/** Designs whose home-screen hero shows restaurant.coverImage. */
+const COVER_THEMES: readonly string[] = ['opaline', 'maison', 'noir']
 const onCoverUpload = async (e: Event) => {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
@@ -1792,10 +1794,11 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
               </div>
             </div>
 
-            <!-- Opaline's hero can show a full-bleed cover photograph behind
-                 the restaurant name; every other theme ignores this field, so
-                 it's only offered here while Opaline is the active design. -->
-            <div v-if="restaurant.themeId === 'opaline'">
+            <!-- The cover photo is read by the heroes in COVER_THEMES (useBrand().cover):
+                 Opaline puts it behind the name, Maison and Noir beside it (and
+                 fall back to the first dish photo when it's empty). Other
+                 designs ignore it, so the control is offered only for these. -->
+            <div v-if="COVER_THEMES.includes(restaurant.themeId)">
               <span class="lbl">{{ t('coverImage') }}</span>
               <div class="mt-1.5 flex items-start gap-4">
                 <div class="grid h-16 w-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
@@ -1810,7 +1813,7 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
                     </label>
                     <button v-if="restaurant.coverImage" type="button" class="rounded-lg px-2.5 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50" @click="removeImage(() => restaurant.coverImage, (u) => (restaurant.coverImage = u), saveRestaurant)">Հեռացնել</button>
                   </div>
-                  <p class="mt-2 text-[11px] leading-relaxed text-slate-400">{{ t('coverImageHint') }}</p>
+                  <p class="mt-2 text-[11px] leading-relaxed text-slate-400">{{ restaurant.themeId === 'opaline' ? t('coverImageHint') : t('coverImageHintSide') }}</p>
                 </div>
               </div>
             </div>

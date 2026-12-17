@@ -154,6 +154,11 @@ const T: Dict = {
     ru: 'Показывается на главном экране дизайна Opaline, позади названия. Если не загружено, этот блок остаётся без фото — в чистом варианте.',
     en: 'Shown on the Opaline design\'s home screen, behind the restaurant name. If none is uploaded, that section stays plain, with no photo.',
   },
+  coverImageHintSide: {
+    hy: 'Ցուցադրվում է գլխավոր էջում՝ անվան կողքին։ Չվերբեռնելու դեպքում այնտեղ երևում է մենյուի առաջին ապրանքի նկարը։',
+    ru: 'Показывается на главном экране, рядом с названием. Если не загружено, там видно фото первого блюда из меню.',
+    en: 'Shown on the home screen, next to the restaurant name. If none is uploaded, the first dish photo from the menu is shown there.',
+  },
   newSection: { hy: 'Նոր բաժին', ru: 'Новый раздел', en: 'New section' },
   editSection: { hy: 'Խմբագրել բաժինը', ru: 'Изменить раздел', en: 'Edit section' },
   newCategory: { hy: 'Նոր կատեգորիա', ru: 'Новая категория', en: 'New category' },

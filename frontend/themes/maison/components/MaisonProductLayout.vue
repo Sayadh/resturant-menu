@@ -10,8 +10,11 @@ import { imgUrl } from '~/utils/image'
 import { type MenuCategory, type MenuItem, ui } from '~/data/menu'
 import { visibleBadges } from '~/data/badges'
 import { vReveal } from '~/themes/maison/animations'
+import { maisonDetail } from '~/themes/maison/config'
 
 const props = defineProps<{ category: MenuCategory }>()
+// Photo and text open the dish detail; the add / qty controls stay separate.
+const emit = defineEmits<{ open: [item: MenuItem] }>()
 
 const { t, lang } = useLanguage()
 const order = useOrderStore()
@@ -31,8 +34,17 @@ const soldOut = (item: MenuItem) => item.available === false
       class="group flex flex-col overflow-hidden rounded-[1.75rem] border border-[#DDCED3] bg-[#FFFBFC] shadow-[0_24px_44px_-30px_rgba(84,28,46,0.42)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_36px_64px_-30px_rgba(84,28,46,0.55)]"
       :class="item.showImage === false ? 'self-start' : ''"
     >
-      <!-- photo -->
-      <div v-if="item.showImage !== false" class="relative overflow-hidden">
+      <!-- photo (opens the detail) -->
+      <div
+        v-if="item.showImage !== false"
+        class="relative cursor-pointer overflow-hidden"
+        role="button"
+        tabindex="0"
+        :aria-label="`${t(maisonDetail.open)}: ${t(item.name)}`"
+        @click="emit('open', item)"
+        @keydown.enter.prevent="emit('open', item)"
+        @keydown.space.prevent="emit('open', item)"
+      >
         <img loading="lazy" decoding="async"
           v-if="item.image"
           :src="imgUrl(item.image, 600)"
@@ -81,8 +93,15 @@ const soldOut = (item: MenuItem) => item.available === false
           >{{ t(ui.soldOut) }}</span>
         </div>
 
-        <h4 class="font-serif text-xl font-semibold leading-snug text-[#2C1B22]">{{ t(item.name) }}</h4>
-        <p class="mt-2 line-clamp-2 font-sans text-[13px] leading-relaxed text-[#74656B]">{{ t(item.description) }}</p>
+        <!-- name + description (open the detail) -->
+        <button
+          type="button"
+          class="-m-1 rounded-xl p-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8C304A]"
+          @click="emit('open', item)"
+        >
+          <span class="block font-serif text-xl font-semibold leading-snug text-[#2C1B22] transition-colors group-hover:text-[#8C304A]">{{ t(item.name) }}</span>
+          <span class="mt-2 line-clamp-2 font-sans text-[13px] leading-relaxed text-[#74656B]">{{ t(item.description) }}</span>
+        </button>
 
         <div class="mt-auto flex items-center justify-between gap-3 pt-5">
           <span class="font-serif text-xl font-bold text-[#8C304A]">
@@ -92,18 +111,19 @@ const soldOut = (item: MenuItem) => item.available === false
           <ClientOnly>
             <template v-if="brand.ordering">
               <div v-if="order.qtyOf(item.id) > 0" class="flex items-center gap-1 rounded-full bg-[#EEDDE3] p-1">
-                <button type="button" class="grid h-8 w-8 place-items-center rounded-full text-lg font-bold text-[#2C1B22] transition hover:bg-white" aria-label="−" @click="order.dec(item.id)">−</button>
+                <button type="button" class="grid h-8 w-8 place-items-center rounded-full text-[#2C1B22] transition hover:bg-white" aria-label="−" @click="order.dec(item.id)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14" stroke-linecap="round" /></svg></button>
                 <span class="min-w-5 text-center font-serif text-sm font-bold text-[#2C1B22]">{{ order.qtyOf(item.id) }}</span>
-                <button type="button" class="grid h-8 w-8 place-items-center rounded-full bg-[#8C304A] text-lg font-bold text-[#FFFBFC] transition hover:bg-[#74263E]" aria-label="+" @click="order.add(item.id)">+</button>
+                <button type="button" class="grid h-8 w-8 place-items-center rounded-full bg-[#8C304A] text-[#FFFBFC] transition hover:bg-[#74263E]" aria-label="+" @click="order.add(item.id)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg></button>
               </div>
               <button
                 v-else-if="!soldOut(item)"
                 type="button"
-                class="grid h-11 w-11 place-items-center rounded-full bg-[#8C304A] text-2xl font-bold text-[#FFFBFC] shadow-[0_12px_22px_-10px_rgba(140,48,74,0.9)] transition hover:-translate-y-0.5 hover:bg-[#74263E] active:scale-95"
+                class="grid h-11 w-11 place-items-center rounded-full bg-[#8C304A] text-[#FFFBFC] shadow-[0_12px_22px_-10px_rgba(140,48,74,0.9)] transition hover:-translate-y-0.5 hover:bg-[#74263E] active:scale-95"
                 aria-label="Add"
                 @click="order.add(item.id)"
               >
-                +
+                <!-- SVG, not a "+" glyph: a font's plus sits on the text baseline, below centre -->
+                <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg>
               </button>
             </template>
           </ClientOnly>

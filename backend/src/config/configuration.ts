@@ -21,7 +21,16 @@ export default () => ({
     botToken: process.env.TELEGRAM_BOT_TOKEN ?? '',
     chatId: process.env.TELEGRAM_CHAT_ID ?? '',
   },
-  // Supabase Storage for image uploads (server-side; secret key only in .env).
+  // Where uploaded images live. 'local' = our own disk, served by nginx;
+  // 'supabase' = legacy bucket (default until the migration flips it).
+  storage: {
+    driver: (process.env.STORAGE_DRIVER ?? 'supabase') as 'local' | 'supabase',
+    uploadDir: process.env.UPLOAD_DIR ?? '',
+    publicBase: process.env.PUBLIC_UPLOAD_BASE ?? '',
+    // Let the API itself serve /uploads (local dev without nginx).
+    serve: (process.env.SERVE_UPLOADS ?? 'false') === 'true',
+  },
+  // Supabase Storage (legacy image storage; also used to recognise old URLs).
   supabase: {
     url: process.env.SUPABASE_URL ?? '',
     secretKey: process.env.SUPABASE_SECRET_KEY ?? '',

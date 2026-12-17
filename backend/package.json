@@ -18,7 +18,8 @@
     "create:demo": "ts-node prisma/create-demo.ts",
     "add:restaurant": "ts-node prisma/add-restaurant.ts",
     "add:superadmin": "ts-node prisma/add-super-admin.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "images:migrate": "ts-node prisma/migrate-images-to-local.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

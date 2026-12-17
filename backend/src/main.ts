@@ -44,6 +44,24 @@ async function bootstrap(): Promise<void> {
     credentials: true,
   })
 
+  // Local dev only: serve uploaded images without nginx. In production nginx
+  // serves /uploads/ straight from disk (see ops/nginx-uploads.conf).
+  if (config.get<string>('storage.driver') === 'local' && config.get<boolean>('storage.serve')) {
+    const dir = config.get<string>('storage.uploadDir') as string
+    app.useStaticAssets(dir, {
+      prefix: '/uploads/',
+      index: false,
+      dotfiles: 'deny',
+      immutable: true,
+      maxAge: '365d',
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff')
+        res.setHeader('Access-Control-Allow-Origin', '*')
+      },
+    })
+    logger.log(`Serving uploads from ${dir} at /uploads/`)
+  }
+
   app.enableShutdownHooks()
 
   const port = config.get<number>('port') ?? 4000

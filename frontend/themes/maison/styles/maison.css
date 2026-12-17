@@ -153,6 +153,13 @@
   animation: ms-shimmer 1.7s ease-in-out infinite;
 }
 
+/* Header search: the clear control is our own button, not WebKit's blue cross. */
+.ms-search::-webkit-search-cancel-button,
+.ms-search::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* ── Named transitions (keys from animations/index.ts) ──────────────────── */
 .ms-fade-enter-active,
 .ms-fade-leave-active {
@@ -172,6 +179,36 @@
 .ms-veil-leave-to {
   transform: translateY(-100%);
   opacity: 0;
+}
+
+/* Dish detail sheet: rises from the bottom on phones, eases up on desktop. */
+.ms-sheet-enter-active,
+.ms-sheet-leave-active {
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+.ms-sheet-enter-from,
+.ms-sheet-leave-to {
+  transform: translateY(24px) scale(0.98);
+  opacity: 0;
+}
+@media (max-width: 640px) {
+  .ms-sheet-enter-from,
+  .ms-sheet-leave-to {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-sheet-enter-active,
+  .ms-sheet-leave-active {
+    transition: opacity 0.2s ease;
+  }
+  .ms-sheet-enter-from,
+  .ms-sheet-leave-to {
+    transform: none;
+  }
 }
 
 .ms-drawer-enter-active,

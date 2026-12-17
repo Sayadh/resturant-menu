@@ -13,6 +13,19 @@ export const envValidationSchema = Joi.object({
   JWT_REFRESH_EXPIRES_IN: Joi.string().default('30d'),
   TELEGRAM_BOT_TOKEN: Joi.string().allow('').optional(),
   TELEGRAM_CHAT_ID: Joi.string().allow('').optional(),
+  // Image storage. 'local' needs UPLOAD_DIR (absolute path) + PUBLIC_UPLOAD_BASE.
+  STORAGE_DRIVER: Joi.string().valid('supabase', 'local').default('supabase'),
+  UPLOAD_DIR: Joi.when('STORAGE_DRIVER', {
+    is: 'local',
+    then: Joi.string().pattern(/^\//, 'absolute path').required(),
+    otherwise: Joi.string().allow('').optional(),
+  }),
+  PUBLIC_UPLOAD_BASE: Joi.when('STORAGE_DRIVER', {
+    is: 'local',
+    then: Joi.string().uri({ scheme: ['http', 'https'] }).required(),
+    otherwise: Joi.string().allow('').optional(),
+  }),
+  SERVE_UPLOADS: Joi.string().valid('true', 'false').default('false'),
   // Supabase Storage (image uploads). Optional so the app still boots without
   // it; the uploads endpoint returns a clear error until it's configured.
   SUPABASE_URL: Joi.string().uri().allow('').optional(),

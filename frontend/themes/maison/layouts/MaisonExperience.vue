@@ -9,6 +9,7 @@
 // → Chef's Selection → Categories → Products → Order.
 // ─────────────────────────────────────────────────────────────────────────
 import { type MenuItem, type MenuCategory, type LocalizedText } from '~/data/menu'
+import { imgUrl } from '~/utils/image'
 import {
   maisonAlcoholTitle,
   maisonCategories,
@@ -25,6 +26,7 @@ import MaisonBasket from '../components/MaisonBasket.vue'
 import MaisonOrderDrawer from '../components/MaisonOrderDrawer.vue'
 import MaisonEmptyState from '../components/MaisonEmptyState.vue'
 import MaisonFooter from '../components/MaisonFooter.vue'
+import MaisonProductDetail from '../components/MaisonProductDetail.vue'
 
 const { t } = useLanguage()
 const store = useMenuStore()
@@ -59,6 +61,8 @@ const activeView = computed(() => views.value.find((v) => v.key === activeKey.va
 
 const search = ref('')
 const orderOpen = ref(false)
+// Dish opened from a card (photo or text) — shown in MaisonProductDetail.
+const selected = ref<MenuItem | null>(null)
 const ready = ref(false)
 const scrolled = ref(false)
 
@@ -95,16 +99,44 @@ const categoryImage = (cat: MenuCategory) => {
 }
 
 // ── interactions ─────────────────────────────────────────────
+// Fixed header height (MaisonHeader) — keep in sync with its padding/sizes
+// and the sticky bar's top-[…] below.
+const HEADER_H = { phone: 48, wide: 54 } as const
 const scrollToId = (id: string) => {
   const el = document.getElementById(id)
   if (!el) return
-  // Account for global MaisonHeader (64px) + sticky chapter selector (approx 60px)
-  const navH = window.innerWidth < 640 ? 120 : 130
-  const top = window.scrollY + el.getBoundingClientRect().top - navH - 12
+  // Measured, not guessed: header + the sticky chapter bar (its height
+  // changes while the category list is open).
+  const header = window.innerWidth < 640 ? HEADER_H.phone : HEADER_H.wide
+  const bar = document.getElementById('ms-chapters')?.offsetHeight ?? 60
+  // GAP keeps the target clear of the sticky bar (same as the list's pt-5).
+  const GAP = 20
+  const top = window.scrollY + el.getBoundingClientRect().top - header - bar - GAP
   window.scrollTo({ top: Math.max(top, 0), behavior: 'smooth' })
 }
 const enterMenu = () => scrollToId('ms-collection')
 const exploreCategory = (cat: MenuCategory) => scrollToId(`ms-products-${cat.id}`)
+
+// Category jump list: tap the ACTIVE chapter → its categories drop down
+// under the bar → tap one → scroll to that category's band.
+const catsOpen = ref(false)
+const onChapterTap = (key: string) => {
+  if (key === activeKey.value) {
+    catsOpen.value = !catsOpen.value
+    return
+  }
+  catsOpen.value = false
+  selectView(key)
+}
+const jumpToCategory = (cat: MenuCategory) => {
+  catsOpen.value = false
+  search.value = ''
+  // Close first, then measure: the bar is shorter once the list is gone.
+  nextTick(() => scrollToId(`ms-cat-${cat.id}`))
+}
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') catsOpen.value = false
+}
 
 const selectView = (key: string) => {
   if (key === activeKey.value) return
@@ -112,7 +144,8 @@ const selectView = (key: string) => {
   search.value = ''
   const firstId = baseCategories.value[0]?.id ?? ''
   nextTick(() => {
-    if (firstId) scrollToId(`ms-products-${firstId}`)
+    // Land on the first category's band (its title), not past it on the dishes.
+    if (firstId) scrollToId(`ms-cat-${firstId}`)
     else scrollToId('ms-collection')
   })
 }
@@ -132,6 +165,7 @@ onMounted(() => {
     ready.value = true
   }, 400)
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('keydown', onKeydown)
   onScroll()
 })
 watch(
@@ -144,6 +178,7 @@ watch(
 onBeforeUnmount(() => {
   if (readyTimer) clearTimeout(readyTimer)
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
@@ -180,7 +215,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Sticky chapter selector — stays pinned so guests can always switch -->
-      <div class="sticky top-[64px] z-30 mt-8 border-y border-[#DDCED3]/70 bg-[#F5EFF1]/85 backdrop-blur-md sm:top-[72px]">
+      <div id="ms-chapters" class="sticky top-[48px] z-30 mt-8 border-y border-[#DDCED3]/70 bg-[#F5EFF1]/90 backdrop-blur-md sm:top-[54px]">
         <!-- Scrolls horizontally when there are more chapters than fit. -->
         <div class="ms-scroll mx-auto max-w-6xl overflow-x-auto px-5 py-3.5 sm:px-8">
           <div class="mx-auto flex w-max min-w-full items-center justify-center gap-x-7 sm:gap-x-9">
@@ -188,11 +223,24 @@ onBeforeUnmount(() => {
             v-for="view in views"
             :key="view.key"
             type="button"
-            class="relative shrink-0 whitespace-nowrap pb-1 font-serif text-lg transition-colors duration-300 sm:text-xl"
+            class="relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap pb-1 font-serif text-lg transition-colors duration-300 sm:text-xl"
             :class="activeKey === view.key ? 'text-[#2C1B22]' : 'text-[#9B9094] hover:text-[#74656B]'"
-            @click="selectView(view.key)"
+            :aria-expanded="activeKey === view.key ? catsOpen : undefined"
+            :aria-controls="activeKey === view.key ? 'ms-cat-jump' : undefined"
+            @click="onChapterTap(view.key)"
           >
             {{ t(view.title) }}
+            <!-- The active chapter opens its category list -->
+            <svg
+              v-if="activeKey === view.key && baseCategories.length > 1"
+              viewBox="0 0 24 24"
+              class="h-4 w-4 text-[#8C304A] transition-transform duration-300"
+              :class="{ 'rotate-180': catsOpen }"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            ><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
             <span
               v-if="activeKey === view.key"
               class="absolute -bottom-0.5 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#8C304A]"
@@ -201,6 +249,35 @@ onBeforeUnmount(() => {
           </button>
           </div>
         </div>
+
+        <!-- Category jump list (drops down under the chapters) -->
+        <Transition name="ms-fade">
+          <nav
+            v-if="catsOpen && baseCategories.length > 1"
+            id="ms-cat-jump"
+            class="border-t border-[#DDCED3]/70"
+            :aria-label="t(maisonCategories.jumpTitle)"
+          >
+            <div class="mx-auto max-h-[50vh] max-w-6xl overflow-y-auto px-5 py-3 sm:px-8">
+              <ul class="flex flex-wrap justify-center gap-2">
+                <li v-for="cat in baseCategories" :key="cat.id">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-full border border-[#DDCED3] bg-[#FFFBFC] py-1.5 pl-1.5 pr-3.5 font-sans text-[13px] font-medium text-[#2C1B22] shadow-[0_6px_14px_-10px_rgba(84,28,46,0.5)] transition hover:border-[#8C304A]/40 hover:text-[#8C304A] active:scale-[0.97]"
+                    @click="jumpToCategory(cat)"
+                  >
+                    <span class="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-[#EEDDE3] text-sm" aria-hidden="true">
+                      <img v-if="cat.iconImage" :src="imgUrl(cat.iconImage, 96)" alt="" class="h-full w-full object-cover" />
+                      <template v-else>{{ cat.icon }}</template>
+                    </span>
+                    {{ t(cat.title) }}
+                    <span class="text-[11px] text-[#9B9094]">{{ cat.items.length }}</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </nav>
+        </Transition>
       </div>
 
       <!-- Search results -->
@@ -208,15 +285,15 @@ onBeforeUnmount(() => {
         <template v-if="hasResults">
           <div v-for="cat in filteredCategories" :key="cat.id" class="mb-20">
             <h3 class="mb-10 text-center font-serif text-3xl text-[#2C1B22]">{{ t(cat.title) }}</h3>
-            <MaisonProductLayout :category="cat" />
+            <MaisonProductLayout :category="cat" @open="selected = $event" />
           </div>
         </template>
         <MaisonEmptyState v-else />
       </div>
 
       <!-- Browsing: each category is its own landing band + products -->
-      <div v-else>
-        <div v-for="(cat, i) in baseCategories" :key="cat.id">
+      <div v-else class="pt-5 sm:pt-8">
+        <div v-for="(cat, i) in baseCategories" :id="`ms-cat-${cat.id}`" :key="cat.id">
           <MaisonCategorySection
             :category="cat"
             :image="categoryImage(cat)"
@@ -225,7 +302,7 @@ onBeforeUnmount(() => {
             @explore="exploreCategory(cat)"
           />
           <div :id="`ms-products-${cat.id}`" class="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
-            <MaisonProductLayout :category="cat" />
+            <MaisonProductLayout :category="cat" @open="selected = $event" />
           </div>
         </div>
       </div>
@@ -238,6 +315,7 @@ onBeforeUnmount(() => {
     <!-- Overlays -->
     <MaisonBasket @open="orderOpen = true" />
     <MaisonOrderDrawer :open="orderOpen" @close="orderOpen = false" />
+    <MaisonProductDetail :item="selected" @close="selected = null" />
     <WifiButton theme="maison" />
   </div>
 </template>

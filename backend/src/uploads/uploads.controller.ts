@@ -10,7 +10,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express'
 import { Throttle } from '@nestjs/throttler'
 import { UserRole } from '@prisma/client'
-import { UploadsService } from './uploads.service'
+import { MAX_UPLOAD_BYTES, UploadsService } from './uploads.service'
 import { RestaurantScopeGuard } from '../common/guards/restaurant-scope.guard'
 import { Roles } from '../common/decorators/roles.decorator'
 import { RestaurantId } from '../common/decorators/restaurant-id.decorator'
@@ -24,7 +24,7 @@ export class UploadsController {
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('image')
   @Roles(UserRole.OWNER, UserRole.MANAGER)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }))
   uploadImage(
     @RestaurantId() rid: string,
     @UploadedFile() file: Express.Multer.File,

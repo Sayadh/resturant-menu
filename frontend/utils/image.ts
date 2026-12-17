@@ -21,8 +21,8 @@ export const imgUrl = (url: string | null | undefined, width: number, quality = 
   // Supabase Image Transformations are NOT enabled on this project: every
   // /render/image/ request answers 403 FeatureNotEnabled and the photo is blank.
   // Uploads are already baked to 800×600 / 1200×900 WebP in the browser
-  // (processMenuImage), so serve the stored object as-is. Flip this back on
-  // only if transformations get enabled (Pro plan) or images move to our server.
+  // (processMenuImage), so the stored file is served as-is — from Supabase for
+  // old URLs, from our own server (/uploads/, nginx) after DEPLOY-IMAGES.md.
   const USE_RENDER = false
   if (!USE_RENDER || !url || !url.includes(OBJECT)) return url ?? ''
   const [base] = url.split('?')
