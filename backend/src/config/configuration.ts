@@ -1,6 +1,9 @@
 export default () => ({
   env: process.env.NODE_ENV ?? 'development',
   port: parseInt(process.env.PORT ?? '4000', 10),
+  // Bind address. Loopback by default: in production nginx is the only way in,
+  // so the API port is never reachable from the internet directly.
+  host: process.env.HOST ?? '127.0.0.1',
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3000,https://affiliation-consideration-ended-postage.trycloudflare.com')
     .split(',')
     .map((s) => s.trim())

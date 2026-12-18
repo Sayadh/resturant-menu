@@ -72,6 +72,7 @@ nano .env
 ```env
 NODE_ENV=production
 PORT=4000
+HOST=127.0.0.1   # default; API reachable only through nginx
 DATABASE_URL=<Supabase Session-pooler URL, port 5432>
 JWT_ACCESS_SECRET=<strong random>
 JWT_ACCESS_EXPIRES_IN=15m

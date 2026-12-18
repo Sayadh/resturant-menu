@@ -65,8 +65,9 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks()
 
   const port = config.get<number>('port') ?? 4000
-  await app.listen(port)
-  logger.log(`API running on http://localhost:${port}/api/v1`)
+  const host = config.get<string>('host') ?? '127.0.0.1'
+  await app.listen(port, host)
+  logger.log(`API running on http://${host}:${port}/api/v1`)
 }
 
 void bootstrap()
