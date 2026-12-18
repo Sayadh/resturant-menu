@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { THEMES } from '~/data/themeCatalog'
 const { L } = useLandingI18n()
 const icons = ['▦', '📂', '🎨', '▣', '🌐', '✅']
 const items = computed(() => L.value.admin.features.map((label, i) => ({ icon: icons[i], label })))
@@ -7,7 +8,7 @@ const stats = computed(() => [
   { n: '128', l: L.value.admin.stats.products },
   { n: '24', l: L.value.admin.stats.categories },
   { n: '3', l: L.value.admin.stats.languages },
-  { n: '4', l: L.value.admin.stats.themes },
+  { n: String(THEMES.filter((t) => t.available).length), l: L.value.admin.stats.themes },
 ])
 const rows = computed(() => L.value.admin.dishes.map((d) => ({
   name: d.name,

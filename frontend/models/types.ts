@@ -176,6 +176,8 @@ export interface Restaurant {
   planKey?: PlanKey
   /** Current paid period (days 'YYYY-MM-DD'), recorded by the super-admin. */
   subscription?: { paidAt: string; months: number; paidUntil: string } | null
+  /** Self-signup free trial end (ISO instant); null = not a trial tenant. */
+  trialEndsAt?: string | null
   /** Plan limits (null = unlimited). Mirrored from the backend plan. */
   maxProducts?: number | null
   maxCategories?: number | null

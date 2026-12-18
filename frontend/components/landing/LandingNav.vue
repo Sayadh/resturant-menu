@@ -3,6 +3,7 @@
 // and SEO pages, where the transparent hero nav would be invisible).
 const props = defineProps<{ solid?: boolean }>()
 const { L } = useLandingI18n()
+const signupHref = useSignupLink()
 const { locale, toLocale } = useLocale()
 // Home base in the current locale ('' | '/ru' | '/en') so section anchors keep
 // the visitor in their language when navigating from blog/SEO pages.
@@ -17,7 +18,6 @@ const links = computed(() => [
 ])
 const pricingHref = computed(() => `${home.value}/#pricing`)
 
-const { openModal } = useLeadModal()
 const scrolled = ref(false)
 const open = ref(false)
 const headerRef = ref<HTMLElement | null>(null)
@@ -69,10 +69,10 @@ onBeforeUnmount(() => {
       <div class="hidden items-center gap-2.5 lg:flex">
         <LandingLangSwitch />
         <NuxtLink to="/admin" class="rounded-xl px-4 py-2 text-sm font-semibold text-slate-200 ring-1 ring-white/15 transition hover:bg-white/5 hover:text-white">{{ L.nav.login }}</NuxtLink>
-        <button type="button" class="group relative overflow-hidden rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:shadow-indigo-500/50" @click="openModal()">
+        <NuxtLink :to="signupHref" class="group relative overflow-hidden rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:shadow-indigo-500/50">
           <span class="relative z-10">{{ L.nav.start }}</span>
           <span class="absolute inset-0 -translate-x-full bg-white/20 transition-transform duration-500 group-hover:translate-x-full" />
-        </button>
+        </NuxtLink>
       </div>
 
       <div class="flex items-center gap-2 lg:hidden">
@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
         <div class="mt-3 flex justify-center"><LandingLangSwitch /></div>
         <div class="mt-3 flex gap-2.5">
           <NuxtLink to="/admin" class="flex-1 rounded-xl px-4 py-2.5 text-center text-sm font-semibold text-slate-200 ring-1 ring-white/15">{{ L.nav.login }}</NuxtLink>
-          <button type="button" class="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2.5 text-center text-sm font-semibold text-white" @click="open = false; openModal()">{{ L.nav.start }}</button>
+          <NuxtLink :to="signupHref" class="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2.5 text-center text-sm font-semibold text-white" @click="open = false">{{ L.nav.start }}</NuxtLink>
         </div>
       </div>
     </Transition>

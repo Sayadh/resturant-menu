@@ -14,15 +14,29 @@ export const SITE = {
 } as const
 
 // ── Global schema.org blocks (homepage) ─────────────────────────────────────
+// Official profiles — lets search engines and AI assistants tie every mention
+// of the brand to one entity (also shown in the footer).
+export const SOCIAL_PROFILES = ['https://www.instagram.com/menus.am', 'https://www.facebook.com/menusam.official'] as const
+
 export const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   '@id': `${SITE.url}/#organization`,
   name: SITE.brand,
+  alternateName: ['menus.am', 'Menus.am QR Menu'],
+  legalName: 'Rosami LLC',
   url: SITE.url,
   logo: SITE.logo,
+  description:
+    'Armenian SaaS platform for QR menus and online menus for restaurants, cafés, bars and hotels: 3 languages, AI translation, prices in AMD.',
+  // "menus.am" is often confused with Menu.am (a food-delivery service).
+  disambiguatingDescription:
+    'menus.am (with an "s") is a QR menu and online menu platform for restaurants; it is not affiliated with the Menu.am food-delivery service.',
   email: SITE.email,
   telephone: SITE.phone,
+  areaServed: { '@type': 'Country', name: 'Armenia' },
+  knowsLanguage: ['hy', 'ru', 'en'],
+  sameAs: [...SOCIAL_PROFILES],
   address: { '@type': 'PostalAddress', addressLocality: 'Yerevan', addressCountry: 'AM' },
 }
 
@@ -51,6 +65,7 @@ export const softwareSchema = {
   description:
     'QR Menu և Online Menu հարթակ ռեստորանների, սրճարանների և սննդի բիզնեսների համար՝ թվային մենյու, 3 լեզու, AI թարգմանություն, հեշտ կառավարում։',
   offers: { '@type': 'Offer', price: '4900', priceCurrency: 'AMD' },
+  provider: { '@id': `${SITE.url}/#organization` },
   // NOTE: no aggregateRating — fabricated review markup risks a Google manual
   // action. Re-add only with real, verifiable reviews.
 }

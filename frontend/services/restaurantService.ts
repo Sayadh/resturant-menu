@@ -29,6 +29,19 @@ export const restaurantService = {
     }
   },
 
+  // Same lookup for SSR/SEO: null ONLY when the API answers 404, so the page
+  // can send a real 404 status; network/5xx errors still throw (never a
+  // false "not found" for a live restaurant during an outage).
+  async findRestaurantBySlug(slug: string): Promise<Restaurant | null> {
+    try {
+      const data = await useApiClient().get<ApiRestaurantBySlug>(`/public/restaurants/${encodeURIComponent(slug)}`)
+      return mapRestaurant(data)
+    } catch (e) {
+      if ((e as { status?: number }).status === 404) return null
+      throw e
+    }
+  },
+
   // ── admin, current restaurant (tenant from JWT) ───────────────
   // GET /api/v1/admin/restaurant
   async getRestaurant(): Promise<Restaurant> {

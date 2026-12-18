@@ -7,12 +7,9 @@ import { CreateRestaurantDto } from './dto/create-restaurant.dto'
 import { UpdateRestaurantDto } from './dto/update-restaurant.dto'
 import { CreatePaymentDto } from './dto/create-payment.dto'
 import { addMonths, formatDay, parseDay } from './billing'
+import { RestaurantProvisioningService } from '../common/services/restaurant-provisioning.service'
+import { slugProblem } from '../common/utils/slug'
 
-const SECTION_DEFS: { icon: string; name: Record<string, string> }[] = [
-  { icon: '🍽', name: { hy: 'Ուտեստներ', en: 'Food', ru: 'Блюда' } },
-  { icon: '🥤', name: { hy: 'Ըմպելիքներ', en: 'Drinks', ru: 'Напитки' } },
-  { icon: '🍷', name: { hy: 'Ալկոհոլ', en: 'Alcohol', ru: 'Алкоголь' } },
-]
 
 const PAYMENT_SELECT = { id: true, paidAt: true, months: true, paidUntil: true, createdAt: true } as const
 
@@ -27,7 +24,10 @@ const toPayment = (p: { id: string; paidAt: Date; months: number; paidUntil: Dat
 
 @Injectable()
 export class SuperAdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly provisioning: RestaurantProvisioningService,
+  ) {}
 
   /** All restaurants on the platform, with a quick content count. */
   async listRestaurants() {
@@ -57,6 +57,7 @@ export class SuperAdminService {
       categories: r._count.categories,
       products: r._count.products,
       payment: r.payments[0] ? toPayment(r.payments[0]) : null,
+      trialEndsAt: r.trialEndsAt,
       createdAt: r.createdAt,
     }))
   }
@@ -64,51 +65,25 @@ export class SuperAdminService {
   /** Create a new tenant: restaurant + languages + default sections + owner user. */
   async createRestaurant(dto: CreateRestaurantDto) {
     const slug = dto.slug.toLowerCase().trim()
-    const exists = await this.prisma.restaurant.findFirst({ where: { slug } })
-    if (exists) throw new ConflictException('A restaurant with this slug already exists')
-
-    const langs = await this.prisma.language.findMany()
-    const defaultLang = dto.defaultLang || 'hy'
-    const defaultLanguage = langs.find((l) => l.code === defaultLang) ?? langs[0]
-    const theme = await this.prisma.theme.findFirst({ where: { key: dto.themeKey || 'aria' } })
-
-    const restaurant = await this.prisma.restaurant.create({
-      data: {
-        slug,
-        name: dto.name,
-        currency: 'AMD',
-        timezone: 'Asia/Yerevan',
-        themeId: theme?.id ?? null,
-        defaultLanguageId: defaultLanguage?.id ?? null,
-        settings: { create: {} },
-        languages: {
-          create: langs.map((l, i) => ({ languageId: l.id, sortOrder: i, isDefault: l.code === defaultLang })),
-        },
-        sections: {
-          create: SECTION_DEFS.map((def, i) => ({
-            icon: def.icon,
-            sortOrder: i,
-            translations: { create: langs.map((l) => ({ languageId: l.id, name: def.name[l.code] ?? def.name.en })) },
-          })),
-        },
-      },
-    })
-
+    const problem = slugProblem(slug)
+    if (problem) {
+      throw new BadRequestException(
+        problem === 'reserved' ? 'This address is reserved by the site' : 'Address: 3–40 latin letters, digits or dashes',
+      )
+    }
     const email = dto.ownerEmail?.toLowerCase().trim() || `owner@${slug}.test`
     // No shared constant here: a fixed fallback plus the predictable
     // `owner@<slug>.test` address and the public restaurant list would make
     // every auto-provisioned tenant takeover-able. The generated value is
     // returned once (below) for the super-admin to hand over.
     const password = dto.ownerPassword || generateInitialPassword()
-    await this.prisma.user.create({
-      data: {
-        email,
-        passwordHash: await bcrypt.hash(password, 10),
-        role: UserRole.OWNER,
-        restaurantId: restaurant.id,
-      },
+    const { restaurant } = await this.provisioning.provision({
+      slug,
+      name: dto.name,
+      themeKey: dto.themeKey,
+      defaultLang: dto.defaultLang,
+      owner: { email, passwordHash: await bcrypt.hash(password, 10) },
     })
-
     return {
       restaurant: { id: restaurant.id, slug: restaurant.slug, name: restaurant.name },
       owner: { email, password },
@@ -132,6 +107,15 @@ export class SuperAdminService {
     if (dto.defaultLang !== undefined) {
       const lang = await this.prisma.language.findFirst({ where: { code: dto.defaultLang } })
       if (lang) data.defaultLanguageId = lang.id
+    }
+    if (dto.trialEndsAt !== undefined) {
+      // A day picked in the panel = the trial runs through that whole day in
+      // Yerevan (UTC+4, no DST). null ends the trial status altogether.
+      if (dto.trialEndsAt === null) data.trialEndsAt = null
+      else {
+        if (!parseDay(dto.trialEndsAt)) throw new BadRequestException('Invalid trial end date')
+        data.trialEndsAt = new Date(`${dto.trialEndsAt}T23:59:59.999+04:00`)
+      }
     }
     if (dto.planKey !== undefined) {
       const plan = await this.prisma.plan.findUnique({ where: { key: dto.planKey } })

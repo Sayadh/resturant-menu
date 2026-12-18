@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { leadService } from '~/services/leadService'
 
-const PHONE = '+374 77 135 299'
-const PHONE_TEL = '+37477135299'
-const TELEGRAM_URL = 'https://t.me/+37477135299'
+import {
+  CONTACT_PHONE as PHONE,
+  CONTACT_PHONE_TEL as PHONE_TEL,
+  CONTACT_TELEGRAM_URL as TELEGRAM_URL,
+  CONTACT_WHATSAPP_URL as WHATSAPP_URL, // was referenced but never defined (dead WhatsApp button)
+} from '~/data/contact'
 
 const { open, plan, closeModal } = useLeadModal()
 const { L } = useLandingI18n()

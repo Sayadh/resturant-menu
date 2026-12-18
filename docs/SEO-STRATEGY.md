@@ -454,3 +454,33 @@ REGISTRATION / SALES CONTACT
 - **Internal links > new pages** for growth after month 3.
 - **Measure & prune**: kill zero-traffic thin pages, merge overlaps, refresh winners.
 ```
+
+---
+
+## 14. Changelog — 2026-12-17 (after first Search Console review)
+
+Search Console (Jul–Dec 2026): 245 clicks, 11.9k impressions, CTR 2.1 %, avg
+position 11.2; growth stalled in Nov. Findings → fixes:
+
+- **ru/en pages shipped Armenian `<title>`/description** (only the body was
+  translated). `data/seoPages` translations now carry their own `title` and
+  `description` (`SeoLocaleContent`); breadcrumbs are localized.
+- **"qr menu" at position ~18.** `/qr-menu` and `/qr-menu-armenia` rewritten as
+  real pillars (who it's for, printing the QR, exact AMD prices + 30-day trial,
+  8 FAQ items) and linked as a topic cluster: each pillar lists its supporting
+  articles (`BlogArticle.pillar`) and sibling pillars; each article links back.
+- **Cannibalization:** `/blog/qr-menu` and `/blog/qr-menu-armenia` competed with
+  their pillars → merged (`published: false`) + 301 in `routeRules` (hy/ru/en).
+- **Russian blog ranked 35–45 for generic queries** → `what-is-qr-menu` and
+  `how-to-create-qr-menu` rewritten and focused on Armenia/Yerevan
+  (`updated` → Article `dateModified` + sitemap `lastmod`).
+- **Soft 404:** unknown restaurant slugs (e.g. `/_nuxt`) returned 200 + index →
+  now HTTP 404 + `noindex` (`restaurantService.findRestaurantBySlug`).
+- **Brand confusion with Menu.am** (~2.3k impressions, CTR 0.3 %):
+  Organization schema `disambiguatingDescription`, `sameAs`, `alternateName`;
+  same note in `llms.txt` and an FAQ item on `/qr-menu-armenia`.
+- Sitemap `lastmod` now reflects real changes (`MARKETING_UPDATED`, article
+  `updated`/`date`) instead of "today".
+
+Off-site (not code): Bing Webmaster Tools + sitemap, Google Business Profile,
+reviews, Armenian media/directories, client case studies (with consent).

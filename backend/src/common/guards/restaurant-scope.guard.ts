@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common'
 import { UserRole } from '@prisma/client'
 import { RequestContext } from '../context/request-context'
-import { tenantBlockMessage, tenantBlockReason, type TenantStatus } from './tenant-status'
+import { TRIAL_EXPIRED, isTrialLocked, tenantBlockMessage, tenantBlockReason, type TenantStatus } from './tenant-status'
 import type { AuthUser } from '../types/auth.types'
 
 /**
@@ -23,6 +23,8 @@ import type { AuthUser } from '../types/auth.types'
  *
  * The resolved id is exposed as `req.restaurantId` (read via @RestaurantId()).
  */
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
 @Injectable()
 export class RestaurantScopeGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
@@ -50,8 +52,19 @@ export class RestaurantScopeGuard implements CanActivate {
       // A suspended or soft-deleted restaurant may not be operated on at all
       // (MED-5). Status was loaded by JwtAuthGuard, so this costs no query.
       // SUPER_ADMIN is exempt: managing suspended tenants is the whole point.
-      const reason = tenantBlockReason(req.tenantStatus as TenantStatus | null | undefined)
+      const status = req.tenantStatus as TenantStatus | null | undefined
+      const reason = tenantBlockReason(status)
       if (reason) throw new ForbiddenException(tenantBlockMessage(reason))
+
+      // Free trial over and unpaid: the admin is READ-ONLY (it still loads,
+      // so the owner sees why), every change is refused. The public menu is
+      // untouched — it never goes through this guard.
+      if (!SAFE_METHODS.has(req.method) && isTrialLocked(status)) {
+        throw new ForbiddenException({
+          message: TRIAL_EXPIRED,
+          errors: [{ code: TRIAL_EXPIRED, field: 'trial', message: 'The free trial has ended' }],
+        })
+      }
     }
 
     req.restaurantId = scoped

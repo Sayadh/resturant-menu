@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { ConfigService } from '@nestjs/config'
 import * as bcrypt from 'bcrypt'
@@ -7,6 +7,13 @@ import type { User } from '@prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { durationToMs } from '../common/utils/duration'
 import type { AuthUser } from '../common/types/auth.types'
+import { RestaurantProvisioningService } from '../common/services/restaurant-provisioning.service'
+import { TelegramService } from '../common/services/telegram.service'
+import { TRIAL_DAYS } from '../common/guards/tenant-status'
+import { slugProblem, type SlugProblem } from '../common/utils/slug'
+import type { RegisterDto } from './dto/register.dto'
+
+const DAY_MS = 86_400_000
 
 export interface IssueContext {
   userAgent?: string | null
@@ -19,6 +26,8 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly provisioning: RestaurantProvisioningService,
+    private readonly telegram: TelegramService,
   ) {}
 
   private sha256(raw: string): string {
@@ -86,6 +95,53 @@ export class AuthService {
     })
     const tokens = await this.issueTokens(existing.user, ctx)
     return { ...tokens, user: this.sanitize(existing.user) }
+  }
+
+  /**
+   * Self-signup: create the restaurant + owner on a TRIAL_DAYS free trial of
+   * the full Professional plan, sign the owner in, and tell the team.
+   */
+  async register(dto: RegisterDto, ctx?: IssueContext) {
+    const problem = slugProblem(dto.slug)
+    if (problem) {
+      const code = problem === 'reserved' ? 'SLUG_RESERVED' : 'SLUG_INVALID'
+      throw new BadRequestException({ message: code, errors: [{ code, field: 'slug', message: code }] })
+    }
+    const trialEndsAt = new Date(Date.now() + TRIAL_DAYS * DAY_MS)
+    const { restaurant, owner } = await this.provisioning.provision({
+      slug: dto.slug,
+      name: dto.restaurantName,
+      phone: dto.phone,
+      defaultLang: dto.lang ?? 'hy',
+      planKey: 'pro',
+      trialEndsAt,
+      owner: { email: dto.email, passwordHash: await bcrypt.hash(dto.password, 10) },
+    })
+    await this.prisma.user.update({ where: { id: owner.id }, data: { lastLoginAt: new Date() } })
+    const tokens = await this.issueTokens(owner, ctx)
+
+    // Not awaited: a Telegram hiccup must never fail or slow a sign-up.
+    const esc = (s: string) => this.telegram.esc(s)
+    void this.telegram.notify([
+      '🎉 <b>Նոր գրանցում — փորձաշրջան</b>',
+      `🏢 ${esc(restaurant.name)}`,
+      `🔗 https://menus.am/${esc(restaurant.slug)}`,
+      `📞 ${esc(dto.phone)}`,
+      `✉️ ${esc(owner.email)}`,
+      `⏳ ${TRIAL_DAYS} օր, մինչև ${trialEndsAt.toLocaleDateString('hy-AM', { timeZone: 'Asia/Yerevan' })}`,
+      this.telegram.stamp(),
+    ])
+
+    return { ...tokens, user: this.sanitize(owner) }
+  }
+
+  /** Live check for the sign-up form. Uniqueness is re-checked on submit. */
+  async slugAvailability(raw: string): Promise<{ available: boolean; reason?: SlugProblem | 'taken' }> {
+    const slug = (raw ?? '').trim().toLowerCase()
+    const problem = slugProblem(slug)
+    if (problem) return { available: false, reason: problem }
+    const taken = await this.prisma.restaurant.findFirst({ where: { slug }, select: { id: true } })
+    return taken ? { available: false, reason: 'taken' } : { available: true }
   }
 
   async logout(rawToken: string) {

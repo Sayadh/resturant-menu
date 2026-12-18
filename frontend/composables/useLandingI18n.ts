@@ -3,10 +3,9 @@
 // features, how-it-works, demo, themes, pricing, about, faq, cta, footer,
 // contact modal). Professional translations.
 //
-// SEO note: the page is SSR-rendered in Armenian by DEFAULT (Google indexes hy),
-// and the switcher changes text CLIENT-SIDE only — so SEO keyword targeting is
-// untouched. Keyword SEO pages (/qr-menu …) and <meta> are intentionally NOT
-// driven by this and stay Armenian.
+// SEO note: the locale comes from the URL prefix (/ru, /en; Armenian at the
+// root), so every language is SSR-rendered on its own URL. Keyword SEO pages
+// (/qr-menu …) keep their content and <meta> in data/seoPages.
 // ─────────────────────────────────────────────────────────────────────────
 import type { ThemeId } from '~/models/types'
 
@@ -18,7 +17,7 @@ interface Faq { q: string; a: string }
 
 interface Dict {
   nav: { features: string; demo: string; themes: string; pricing: string; blog: string; about: string; login: string; start: string }
-  hero: { badge: string; titleA: string; titleB: string; subtitle: string; start: string; watchDemo: string; stats: { partners: string; products: string; uptime: string; support: string } }
+  hero: { badge: string; titleA: string; titleB: string; subtitle: string; start: string; watchDemo: string; stats: { languages: string; designs: string; ai: string; online: string } }
   features: { title: string; highlight: string; subtitle: string; items: Feature[] }
   how: { titleA: string; highlight: string; subtitle: string; steps: Step[] }
   demo: { titleA: string; highlight: string; subtitle: string; bullets: string[]; openFull: string; scanHint: string; scanShort: string }
@@ -28,12 +27,21 @@ interface Dict {
   cta: { badge: string; titleA: string; highlight: string; subtitle: string; start: string }
   footer: { tagline: string; product: string; guides: string; company: string; contact: string; city: string; rights: string; madeIn: string; links: { features: string; themes: string; pricing: string; demo: string; about: string; faq: string; blog: string } }
   admin: { titleA: string; highlight: string; subtitle: string; features: string[]; stats: { products: string; categories: string; languages: string; themes: string }; recent: string; addProduct: string; cols: { name: string; category: string; price: string; actions: string }; dishes: { name: string; cat: string; price: string; inStock: boolean }[]; statusIn: string; statusOut: string }
-  blog: { badge: string; title: string; subtitle: string; read: string; back: string; ctaTitle: string; ctaText: string; ctaBtn: string; related: string; locale: string }
+  blog: { badge: string; title: string; subtitle: string; read: string; back: string; ctaTitle: string; ctaText: string; ctaBtn: string; related: string; locale: string; home: string; guideLead: string; morePages: string; moreGuides: string }
+  signup: {
+    badge: string; title: string; subtitle: string; perks: string[]
+    name: string; namePh: string; address: string; addressHint: string
+    avail: { checking: string; ok: string; taken: string; reserved: string; format: string }
+    email: string; phone: string; phonePh: string; phoneHint: string; password: string; passwordHint: string; show: string; hide: string
+    submit: string; submitting: string; afterTrial: string; haveAccount: string; login: string; backHome: string
+    errors: { emailTaken: string; slugTaken: string; slugReserved: string; slugInvalid: string; invalidEmail: string; invalidPhone: string; shortPassword: string; nameRequired: string; tooMany: string; failed: string }
+  }
   contact: { badge: string; title: string; subtitle: string; namePh: string; phonePh: string; messagePh: string; sending: string; send: string; or: string; call: string; successTitle: string; successText: string; close: string; invalidPhone: string; failed: string }
   pricing: {
     badge: string; titleA: string; highlight: string; subtitle: string
     periods: { monthly: string; quarterly: string; semi: string; yearly: string }
     periodsShort: { monthly: string; quarterly: string; semi: string; yearly: string }
+    trial: string
     perMonth: string; save: string; from: string; custom: string; customShort: string; freeMonths: string; oneStarter: string; yearlyLabel: string; view: string
     starter: string; professional: string; business: string
     starterHint: string; proHint: string; bizHint: string; popular: string
@@ -47,13 +55,13 @@ interface Dict {
 
 const dict: Record<LandingLang, Dict> = {
   hy: {
-    nav: { features: 'Հնարավորություններ', demo: 'Դեմո', themes: 'Թեմաներ', pricing: 'Գնացուցակ', blog: 'Բլոգ', about: 'Մեր մասին', login: 'Մուտք', start: 'Սկսել հիմա' },
+    nav: { features: 'Հնարավորություններ', demo: 'Դեմո', themes: 'Թեմաներ', pricing: 'Գնացուցակ', blog: 'Բլոգ', about: 'Մեր մասին', login: 'Մուտք', start: 'Սկսել անվճար' },
     hero: {
-      badge: 'Ձեր թվային մենյուն, ակնթարթորեն',
+      badge: '1 ամիս անվճար՝ Professional-ի բոլոր հնարավորություններով',
       titleA: 'Ձեր մենյուն՝', titleB: 'թվային, գեղեցիկ և միշտ արդիական',
       subtitle: 'Ստեղծված ռեստորանների, սրճարանների, բարերի և սննդի ոլորտի բոլոր բիզնեսների համար։ Ստեղծեք ձեր թվային մենյուն վայրկյանների ընթացքում՝ գեղեցիկ և հեշտ կառավարվող, առանց ծրագրավորման։',
-      start: 'Սկսել հիմա', watchDemo: 'Դիտել դեմո',
-      stats: { partners: 'գործընկեր', products: 'ապրանք', uptime: 'Մշտական հասանելիություն', support: 'աջակցություն' },
+      start: 'Սկսել 30 օր անվճար', watchDemo: 'Դիտել դեմո',
+      stats: { languages: 'լեզու', designs: 'դիզայն', ai: 'թարգմանություն և նկարագրություն', online: 'մենյուն միշտ հասանելի է' },
     },
     features: {
       title: 'Մենք լուծում ենք ձեր', highlight: 'խնդիրները',
@@ -112,6 +120,7 @@ const dict: Record<LandingLang, Dict> = {
     faq: {
       titleA: 'Հաճախ տրվող', highlight: 'հարցեր', subtitle: 'Այն ամենն, ինչ պետք է իմանաք գնացուցակի և ծառայությունների մասին։',
       items: [
+        { q: 'Ինչպե՞ս է աշխատում անվճար փորձաշրջանը', a: 'Գրանցվելուց հետո 30 օր անվճար օգտվում եք Professional փաթեթի բոլոր հնարավորություններից՝ առանց բանկային քարտի։ Ժամկետն ավարտվելուց հետո ձեր մենյուն շարունակում է աշխատել հյուրերի համար, իսկ այն խմբագրելու համար անհրաժեշտ է ընտրել փաթեթ։ Ձեր բոլոր տվյալները պահպանվում են։' },
         { q: 'Կարո՞ղ եմ հետո բարձրացնել փաթեթը', a: 'Այո։ Ցանկացած պահի կարող եք անցնել ավելի բարձր փաթեթի՝ առանց տվյալների կորստի։ Ձեր մենյուն, թեմաներն ու կարգավորումները մնում են անփոփոխ։' },
         { q: 'Կարո՞ղ եմ չեղարկել ցանկացած պահի', a: 'Այո, բաժանորդագրությունը կարող եք չեղարկել ցանկացած պահի։ Ընթացիկ ժամանակահատվածի ավարտից հետո վճարումներ չեն գանձվի։' },
         { q: 'Կկորցնե՞մ իմ մենյուն', a: 'Ոչ։ Ձեր բոլոր տվյալները պահվում են ապահով և կրկնօրինակվում են։ Պլան փոխելիս կամ չեղարկելիս մենյուն մնում է անվնաս։' },
@@ -120,7 +129,7 @@ const dict: Record<LandingLang, Dict> = {
         { q: 'Կարո՞ղ եմ ավելացնել լեզուներ', a: 'Professional և Business պլանները ներառում են մինչև 3 լեզու (հայերեն, ռուսերեն, անգլերեն)՝ ավտոմատ լեզվի փոխարկումով։' },
       ],
     },
-    cta: { badge: 'Պարզ և թափանցիկ գնացուցակ՝ առանց թաքնված վճարների', titleA: 'Սկսեք այսօր, բարձրացրեք', highlight: 'ցանկացած պահի', subtitle: 'Ստեղծեք ձեր թվային մենյուն րոպեների ընթացքում։ Առանց պարտավորությունների ցանկացած պահ կարող եք փոխել կամ ընդլայնել ձեր պլանը։', start: 'Սկսել հիմա' },
+    cta: { badge: '30 օր անվճար · առանց բանկային քարտի', titleA: 'Սկսեք այսօր՝', highlight: '1 ամիս անվճար', subtitle: 'Ստեղծեք ձեր թվային մենյուն րոպեների ընթացքում և օգտվեք Professional փաթեթի բոլոր հնարավորություններից 30 օր անվճար։ Առանց պարտավորության։', start: 'Սկսել 30 օր անվճար' },
     footer: {
       tagline: 'Ձեր թվային մենյուն՝ գեղեցիկ, արագ և միշտ արդիական։',
       product: 'Ապրանք', guides: 'Ուղեցույցներ', company: 'Ընկերություն', contact: 'Կապ', city: 'Երևան, Հայաստան',
@@ -145,8 +154,24 @@ const dict: Record<LandingLang, Dict> = {
       badge: 'Բլոգ', title: 'QR Menu և թվային մենյու',
       subtitle: 'Ուղեցույցներ, խորհուրդներ և հոդվածներ QR Menu-ի, Online Menu-ի և ռեստորանի թվային մենյուի մասին։',
       read: 'Կարդալ →', back: '← Բլոգ',
-      ctaTitle: 'Ստեղծեք ձեր QR Menu-ն այսօր', ctaText: 'Թվային մենյու, 3 լեզու, AI թարգմանություն և հեշտ կառավարում՝ menus.am-ում։', ctaBtn: 'Դիտել փաթեթները',
+      home: 'Գլխավոր', guideLead: 'Մանրամասն ուղեցույց', morePages: 'Օգտակար էջեր', moreGuides: 'Հոդվածներ այս թեմայով',
+      ctaTitle: 'Ստեղծեք ձեր QR Menu-ն այսօր', ctaText: 'Թվային մենյու, 3 լեզու, AI թարգմանություն և հեշտ կառավարում՝ menus.am-ում։ Առաջին ամիսն անվճար է։', ctaBtn: 'Սկսել 30 օր անվճար',
       related: 'Կարդացեք նաև', locale: 'hy-AM',
+    },
+    signup: {
+      badge: '30 օր անվճար · առանց քարտի',
+      title: 'Ստեղծեք ձեր QR մենյուն՝ 1 ամիս անվճար',
+      subtitle: 'Professional փաթեթի բոլոր հնարավորությունները 30 օրով։ Ձեր մենյուն պատրաստ կլինի մի քանի րոպեում։',
+      perks: ['Բոլոր դիզայնները և 3 լեզու', 'AI թարգմանություն և նկարագրություններ', 'Անսահմանափակ ապրանքներ և լուսանկարներ', 'Առանց բանկային քարտի և պարտավորության'],
+      name: 'Հաստատության անվանում', namePh: 'Օր․՝ Կաֆե Երևան',
+      address: 'Մենյուի հասցե', addressHint: 'Լատինատառ, թվեր և գծիկ',
+      avail: { checking: 'Ստուգվում է…', ok: 'Հասցեն ազատ է', taken: 'Այս հասցեն արդեն զբաղված է', reserved: 'Այս հասցեն հասանելի չէ, ընտրեք այլ', format: '3–40 լատինատառ, թվեր կամ գծիկ' },
+      email: 'Email', phone: 'Հեռախոսահամար', phonePh: 'XX XXX XXX', phoneHint: 'Կզանգենք՝ օգնելու մենյուն կարգավորել',
+      password: 'Գաղտնաբառ', passwordHint: 'Առնվազն 8 նիշ', show: 'Ցույց տալ', hide: 'Թաքցնել',
+      submit: 'Սկսել 30 օր անվճար', submitting: 'Ստեղծվում է…',
+      afterTrial: 'Փորձաշրջանից հետո ձեր մենյուն շարունակում է աշխատել հյուրերի համար, իսկ խմբագրելու համար կընտրեք փաթեթ։',
+      haveAccount: 'Արդեն ունե՞ք հաշիվ', login: 'Մուտք', backHome: 'Գլխավոր էջ',
+      errors: { emailTaken: 'Այս email-ով հաշիվ արդեն կա․ մուտք գործեք', slugTaken: 'Այս հասցեն արդեն զբաղված է', slugReserved: 'Այս հասցեն հասանելի չէ, ընտրեք այլ', slugInvalid: 'Հասցե՝ 3–40 լատինատառ, թվեր կամ գծիկ', invalidEmail: 'Մուտքագրեք վավեր email', invalidPhone: 'Մուտքագրեք վավեր հեռախոսահամար', shortPassword: 'Գաղտնաբառը պետք է լինի առնվազն 8 նիշ', nameRequired: 'Մուտքագրեք հաստատության անվանումը', tooMany: 'Չափազանց շատ փորձեր․ փորձեք մի փոքր ուշ', failed: 'Չհաջողվեց գրանցվել, փորձեք կրկին' },
     },
     contact: {
       badge: 'Սկսենք հիմա', title: 'Թողեք ձեր հայտը', subtitle: 'Ուղարկեք ձեր հեռախոսահամարը՝ մենք կկապվենք ձեզ հետ, կամ զանգահարեք մեզ ուղիղ։',
@@ -159,10 +184,11 @@ const dict: Record<LandingLang, Dict> = {
       badge: 'Պարզ և թափանցիկ գնացուցակ', titleA: 'Ընտրեք Ձեր', highlight: 'կատարյալ փաթեթը', subtitle: 'Սկսեք Ձեր կարիքներին համապատասխան փաթեթով և բարձրացրեք ցանկացած պահի առանց տվյալների կորստի։',
       periods: { monthly: 'Ամսական', quarterly: 'Եռամսյակ', semi: 'Կիսամյակ', yearly: 'Տարեկան' },
       periodsShort: { monthly: '/ամիս', quarterly: '/3 ամիս', semi: '/6 ամիս', yearly: '/տարի' },
+      trial: 'Առաջին ամիսն անվճար է՝ Professional-ի բոլոր հնարավորություններով, առանց քարտի',
       perMonth: '֏/ամիս', save: 'Խնայեք', from: 'Սկսած', custom: 'Անհատական՝ ըստ ձեր կարիքների', customShort: 'անհատական', freeMonths: '≈ 2 ամիս անվճար', oneStarter: 'Առաջին 30 հաստատության համար', yearlyLabel: 'տարեկան', view: 'Դիտել գները',
       starter: 'Starter', professional: 'Professional', business: 'Business',
       starterHint: 'Սկսնակ բիզնեսների համար', proHint: 'Զարգացող բիզնեսների համար', bizHint: 'Մեծ բիզնեսների և ցանցերի համար', popular: 'Ամենապահանջված',
-      startBtn: 'Սկսել', choosePro: 'Ընտրել Professional', chooseBiz: 'Ընտրել Business',
+      startBtn: 'Սկսել անվճար', choosePro: 'Փորձել 30 օր անվճար', chooseBiz: 'Ընտրել Business',
       starterFeatures: ['⚙️ Անձնական կառավարման վահանակ', '📋 Մինչև 250 ապրանք', '🗂️ Մինչև 10 կատեգորիա', '🌍 2 լեզու', '🎨 1 դիզայն', '📷 Մինչև 250 լուսանկար', '🛠️ Տեխնիկական աջակցություն'],
       proFeatures: ['✨ AI նկարագրություններ', '🌍 AI թարգմանություն', '⚙️ Անձնական կառավարման վահանակ', '📋 Անսահմանափակ ապրանքներ', '🗂️ Անսահմանափակ կատեգորիաներ', '🌍 3 լեզու', '🎨 Բոլոր դիզայնները', '🔳 Գունավոր QR դիզայն՝ լոգոյով', '🛒 Զամբյուղ՝ ապրանքների հավաքման համար', '📷 Անսահմանափակ լուսանկարներ', '👁️ Առկա է / Առկա չէ կարգավիճակ', '⚡ Մենյուի ակնթարթային թարմացում', '🛠️ Տեխնիկական աջակցություն'],
       bizFeatures: ['✅ Ներառում է Professional փաթեթի բոլոր հնարավորությունները', '🌐 Ձեր սեփական դոմենը', '👥 Բազմաթիվ օգտատերեր', '📊 Ընդլայնված վիճակագրություն', '🎨 Անհատական դիզայն', '🍽️ Սեղանից պատվեր և մատուցողի կանչ', '🚀 Առաջնահերթ աջակցություն'],
@@ -188,13 +214,13 @@ const dict: Record<LandingLang, Dict> = {
   },
 
   ru: {
-    nav: { features: 'Возможности', demo: 'Демо', themes: 'Темы', pricing: 'Тарифы', blog: 'Блог', about: 'О нас', login: 'Вход', start: 'Начать' },
+    nav: { features: 'Возможности', demo: 'Демо', themes: 'Темы', pricing: 'Тарифы', blog: 'Блог', about: 'О нас', login: 'Вход', start: 'Начать бесплатно' },
     hero: {
-      badge: 'Ваше цифровое меню, мгновенно',
+      badge: '1 месяц бесплатно — все возможности Professional',
       titleA: 'Ваше меню —', titleB: 'цифровое, красивое и всегда актуальное',
       subtitle: 'Создано для ресторанов, кафе, баров и всех бизнесов сферы питания. Создайте цифровое меню за секунды — красивое и простое в управлении, без программирования.',
-      start: 'Начать', watchDemo: 'Смотреть демо',
-      stats: { partners: 'партнёров', products: 'товаров', uptime: 'Всегда доступно', support: 'поддержка' },
+      start: 'Начать 30 дней бесплатно', watchDemo: 'Смотреть демо',
+      stats: { languages: 'языка', designs: 'дизайнов', ai: 'перевод и описания', online: 'меню всегда доступно' },
     },
     features: {
       title: 'Мы решаем ваши', highlight: 'задачи',
@@ -253,6 +279,7 @@ const dict: Record<LandingLang, Dict> = {
     faq: {
       titleA: 'Часто задаваемые', highlight: 'вопросы', subtitle: 'Всё, что нужно знать о тарифах и услугах.',
       items: [
+        { q: 'Как работает бесплатный пробный период?', a: 'После регистрации 30 дней вы бесплатно пользуетесь всеми возможностями Professional, без банковской карты. Когда срок закончится, меню продолжит работать для гостей, а для редактирования нужно будет выбрать тариф. Все ваши данные сохраняются.' },
         { q: 'Могу ли я позже повысить тариф?', a: 'Да. В любой момент можно перейти на более высокий тариф без потери данных. Ваше меню, темы и настройки остаются без изменений.' },
         { q: 'Могу ли я отменить в любой момент?', a: 'Да, подписку можно отменить в любой момент. После окончания текущего периода списаний не будет.' },
         { q: 'Потеряю ли я своё меню?', a: 'Нет. Все ваши данные хранятся надёжно и резервируются. При смене плана или отмене меню остаётся целым.' },
@@ -261,7 +288,7 @@ const dict: Record<LandingLang, Dict> = {
         { q: 'Могу ли я добавить языки?', a: 'Планы Professional и Business включают до 3 языков (армянский, русский, английский) с автопереключением.' },
       ],
     },
-    cta: { badge: 'Простые и прозрачные тарифы — без скрытых платежей', titleA: 'Начните сегодня, повышайте', highlight: 'в любой момент', subtitle: 'Создайте цифровое меню за минуты. Без обязательств — вы можете сменить или расширить план в любое время.', start: 'Начать' },
+    cta: { badge: '30 дней бесплатно · без банковской карты', titleA: 'Начните сегодня —', highlight: '1 месяц бесплатно', subtitle: 'Создайте цифровое меню за минуты и пользуйтесь всеми возможностями Professional 30 дней бесплатно. Без обязательств.', start: 'Начать 30 дней бесплатно' },
     footer: {
       tagline: 'Ваше цифровое меню — красивое, быстрое и всегда актуальное.',
       product: 'Продукт', guides: 'Гайды', company: 'Компания', contact: 'Контакты', city: 'Ереван, Армения',
@@ -286,8 +313,24 @@ const dict: Record<LandingLang, Dict> = {
       badge: 'Блог', title: 'QR Menu и цифровое меню',
       subtitle: 'Руководства, советы и статьи о QR Menu, онлайн-меню и цифровом меню ресторана.',
       read: 'Читать →', back: '← Блог',
-      ctaTitle: 'Создайте своё QR Menu сегодня', ctaText: 'Цифровое меню, 3 языка, AI-перевод и простое управление — на menus.am.', ctaBtn: 'Смотреть тарифы',
+      home: 'Главная', guideLead: 'Подробное руководство', morePages: 'Полезные страницы', moreGuides: 'Статьи по теме',
+      ctaTitle: 'Создайте своё QR Menu сегодня', ctaText: 'Цифровое меню, 3 языка, AI-перевод и простое управление — на menus.am. Первый месяц бесплатно.', ctaBtn: 'Начать 30 дней бесплатно',
       related: 'Читайте также', locale: 'ru-RU',
+    },
+    signup: {
+      badge: '30 дней бесплатно · без карты',
+      title: 'Создайте QR-меню — 1 месяц бесплатно',
+      subtitle: 'Все возможности тарифа Professional на 30 дней. Ваше меню будет готово за несколько минут.',
+      perks: ['Все дизайны и 3 языка', 'AI-перевод и описания', 'Безлимит товаров и фото', 'Без банковской карты и обязательств'],
+      name: 'Название заведения', namePh: 'Напр.: Кафе Ереван',
+      address: 'Адрес меню', addressHint: 'Латиница, цифры и дефис',
+      avail: { checking: 'Проверяем…', ok: 'Адрес свободен', taken: 'Этот адрес уже занят', reserved: 'Этот адрес недоступен, выберите другой', format: '3–40 латинских букв, цифр или дефисов' },
+      email: 'Email', phone: 'Телефон', phonePh: 'XX XXX XXX', phoneHint: 'Позвоним, чтобы помочь настроить меню',
+      password: 'Пароль', passwordHint: 'Минимум 8 символов', show: 'Показать', hide: 'Скрыть',
+      submit: 'Начать 30 дней бесплатно', submitting: 'Создаём…',
+      afterTrial: 'После пробного периода меню продолжает работать для гостей, а для редактирования нужно будет выбрать тариф.',
+      haveAccount: 'Уже есть аккаунт?', login: 'Войти', backHome: 'На главную',
+      errors: { emailTaken: 'Аккаунт с этим email уже есть — войдите', slugTaken: 'Этот адрес уже занят', slugReserved: 'Этот адрес недоступен, выберите другой', slugInvalid: 'Адрес: 3–40 латинских букв, цифр или дефисов', invalidEmail: 'Введите корректный email', invalidPhone: 'Введите корректный номер телефона', shortPassword: 'Пароль должен быть не короче 8 символов', nameRequired: 'Введите название заведения', tooMany: 'Слишком много попыток — попробуйте позже', failed: 'Не удалось зарегистрироваться, попробуйте ещё раз' },
     },
     contact: {
       badge: 'Начнём', title: 'Оставьте заявку', subtitle: 'Отправьте свой номер — мы свяжемся с вами, или позвоните нам напрямую.',
@@ -300,10 +343,11 @@ const dict: Record<LandingLang, Dict> = {
       badge: 'Простые и прозрачные тарифы', titleA: 'Выберите свой', highlight: 'идеальный тариф', subtitle: 'Начните с тарифа под ваши задачи и повышайте в любой момент без потери данных.',
       periods: { monthly: 'Ежемесячно', quarterly: 'Квартал', semi: 'Полгода', yearly: 'Год' },
       periodsShort: { monthly: '/мес', quarterly: '/3 мес', semi: '/6 мес', yearly: '/год' },
+      trial: 'Первый месяц бесплатно — все возможности Professional, без карты',
       perMonth: '֏/мес', save: 'Экономия', from: 'От', custom: 'Индивидуально под ваши задачи', customShort: 'индивидуально', freeMonths: '≈ 2 месяца бесплатно', oneStarter: 'Для первых 30 заведений', yearlyLabel: 'в год', view: 'Смотреть цены',
       starter: 'Starter', professional: 'Professional', business: 'Business',
       starterHint: 'Для начинающих бизнесов', proHint: 'Для растущих бизнесов', bizHint: 'Для крупных бизнесов и сетей', popular: 'Популярный',
-      startBtn: 'Начать', choosePro: 'Выбрать Professional', chooseBiz: 'Выбрать Business',
+      startBtn: 'Начать бесплатно', choosePro: 'Попробовать 30 дней бесплатно', chooseBiz: 'Выбрать Business',
       starterFeatures: ['⚙️ Личная панель управления', '📋 До 250 товаров', '🗂️ До 10 категорий', '🌍 2 языка', '🎨 1 дизайн', '📷 До 250 фото', '🛠️ Техническая поддержка'],
       proFeatures: ['✨ AI-описания', '🌍 AI-перевод', '⚙️ Личная панель управления', '📋 Неограниченно товаров', '🗂️ Неограниченно категорий', '🌍 3 языка', '🎨 Все дизайны', '🔳 Цветной дизайн QR с логотипом', '🛒 Корзина для сбора товаров', '📷 Неограниченно фото', '👁️ Статус «В наличии / Нет в наличии»', '⚡ Мгновенное обновление меню', '🛠️ Техническая поддержка'],
       bizFeatures: ['✅ Включает все возможности Professional', '🌐 Ваш собственный домен', '👥 Несколько пользователей', '📊 Расширенная статистика', '🎨 Индивидуальный дизайн', '🍽️ Заказ со столика и вызов официанта', '🚀 Приоритетная поддержка'],
@@ -329,13 +373,13 @@ const dict: Record<LandingLang, Dict> = {
   },
 
   en: {
-    nav: { features: 'Features', demo: 'Demo', themes: 'Themes', pricing: 'Pricing', blog: 'Blog', about: 'About', login: 'Log in', start: 'Get started' },
+    nav: { features: 'Features', demo: 'Demo', themes: 'Themes', pricing: 'Pricing', blog: 'Blog', about: 'About', login: 'Log in', start: 'Start free' },
     hero: {
-      badge: 'Your digital menu, instantly',
+      badge: '1 month free — everything in Professional',
       titleA: 'Your menu —', titleB: 'digital, beautiful and always up to date',
       subtitle: 'Built for restaurants, cafés, bars and every food & hospitality business. Create your digital menu in seconds — beautiful and easy to manage, no coding.',
-      start: 'Get started', watchDemo: 'Watch demo',
-      stats: { partners: 'partners', products: 'products', uptime: 'Always available', support: 'support' },
+      start: 'Start 30 days free', watchDemo: 'Watch demo',
+      stats: { languages: 'languages', designs: 'designs', ai: 'translation & descriptions', online: 'menu always online' },
     },
     features: {
       title: 'We solve your', highlight: 'problems',
@@ -394,6 +438,7 @@ const dict: Record<LandingLang, Dict> = {
     faq: {
       titleA: 'Frequently asked', highlight: 'questions', subtitle: 'Everything you need to know about pricing and services.',
       items: [
+        { q: 'How does the free trial work?', a: 'After signing up you get everything in Professional free for 30 days, no credit card needed. When it ends your menu keeps working for guests; to edit it you choose a plan. All your data is kept.' },
         { q: 'Can I upgrade later?', a: 'Yes. You can move to a higher plan any time without losing data. Your menu, themes and settings stay unchanged.' },
         { q: 'Can I cancel any time?', a: 'Yes, you can cancel the subscription at any time. No charges after the current period ends.' },
         { q: 'Will I lose my menu?', a: 'No. All your data is stored securely and backed up. Your menu stays intact when changing plans or cancelling.' },
@@ -402,7 +447,7 @@ const dict: Record<LandingLang, Dict> = {
         { q: 'Can I add languages?', a: 'Professional and Business plans include up to 3 languages (Armenian, Russian, English) with automatic switching.' },
       ],
     },
-    cta: { badge: 'Simple, transparent pricing — no hidden fees', titleA: 'Start today, upgrade', highlight: 'any time', subtitle: 'Create your digital menu in minutes. No commitment — change or expand your plan any time.', start: 'Get started' },
+    cta: { badge: '30 days free · no credit card', titleA: 'Start today —', highlight: '1 month free', subtitle: 'Create your digital menu in minutes and use everything in Professional free for 30 days. No commitment.', start: 'Start 30 days free' },
     footer: {
       tagline: 'Your digital menu — beautiful, fast and always up to date.',
       product: 'Product', guides: 'Guides', company: 'Company', contact: 'Contact', city: 'Yerevan, Armenia',
@@ -427,8 +472,24 @@ const dict: Record<LandingLang, Dict> = {
       badge: 'Blog', title: 'QR Menu & digital menu',
       subtitle: 'Guides, tips and articles about QR Menu, online menus and restaurant digital menus.',
       read: 'Read →', back: '← Blog',
-      ctaTitle: 'Create your QR Menu today', ctaText: 'Digital menu, 3 languages, AI translation and easy management — on menus.am.', ctaBtn: 'View plans',
+      home: 'Home', guideLead: 'In-depth guide', morePages: 'Useful pages', moreGuides: 'Articles on this topic',
+      ctaTitle: 'Create your QR Menu today', ctaText: 'Digital menu, 3 languages, AI translation and easy management — on menus.am. Your first month is free.', ctaBtn: 'Start free for 30 days',
       related: 'Read also', locale: 'en-US',
+    },
+    signup: {
+      badge: '30 days free · no card needed',
+      title: 'Create your QR menu — 1 month free',
+      subtitle: 'Everything in the Professional plan for 30 days. Your menu is ready in a few minutes.',
+      perks: ['All designs and 3 languages', 'AI translation and descriptions', 'Unlimited items and photos', 'No credit card, no commitment'],
+      name: 'Business name', namePh: 'e.g. Cafe Yerevan',
+      address: 'Menu address', addressHint: 'Latin letters, digits and dashes',
+      avail: { checking: 'Checking…', ok: 'Address is available', taken: 'This address is already taken', reserved: 'This address isn’t available, pick another', format: '3–40 latin letters, digits or dashes' },
+      email: 'Email', phone: 'Phone', phonePh: 'XX XXX XXX', phoneHint: 'We’ll call to help you set up the menu',
+      password: 'Password', passwordHint: 'At least 8 characters', show: 'Show', hide: 'Hide',
+      submit: 'Start 30 days free', submitting: 'Creating…',
+      afterTrial: 'After the trial your menu keeps working for guests; to edit it you’ll choose a plan.',
+      haveAccount: 'Already have an account?', login: 'Log in', backHome: 'Home',
+      errors: { emailTaken: 'An account with this email already exists — log in', slugTaken: 'This address is already taken', slugReserved: 'This address isn’t available, pick another', slugInvalid: 'Address: 3–40 latin letters, digits or dashes', invalidEmail: 'Enter a valid email', invalidPhone: 'Enter a valid phone number', shortPassword: 'Password must be at least 8 characters', nameRequired: 'Enter your business name', tooMany: 'Too many attempts — please try again later', failed: 'Couldn’t sign up, please try again' },
     },
     contact: {
       badge: 'Let’s start', title: 'Leave a request', subtitle: 'Send your phone number — we’ll get in touch, or call us directly.',
@@ -441,10 +502,11 @@ const dict: Record<LandingLang, Dict> = {
       badge: 'Simple, transparent pricing', titleA: 'Choose your', highlight: 'perfect plan', subtitle: 'Start with the plan that fits your needs and upgrade any time without losing data.',
       periods: { monthly: 'Monthly', quarterly: 'Quarterly', semi: 'Semi-annual', yearly: 'Yearly' },
       periodsShort: { monthly: '/mo', quarterly: '/3 mo', semi: '/6 mo', yearly: '/yr' },
+      trial: 'Your first month is free — everything in Professional, no card',
       perMonth: '֏/mo', save: 'Save', from: 'From', custom: 'Custom, tailored to your needs', customShort: 'custom', freeMonths: '≈ 2 months free', oneStarter: 'For the first 30 venues', yearlyLabel: 'per year', view: 'View prices',
       starter: 'Starter', professional: 'Professional', business: 'Business',
       starterHint: 'For starting businesses', proHint: 'For growing businesses', bizHint: 'For large businesses and chains', popular: 'Most popular',
-      startBtn: 'Start', choosePro: 'Choose Professional', chooseBiz: 'Choose Business',
+      startBtn: 'Start free', choosePro: 'Try 30 days free', chooseBiz: 'Choose Business',
       starterFeatures: ['⚙️ Personal management panel', '📋 Up to 250 products', '🗂️ Up to 10 categories', '🌍 2 languages', '🎨 1 design', '📷 Up to 250 photos', '🛠️ Technical support'],
       proFeatures: ['✨ AI descriptions', '🌍 AI translation', '⚙️ Personal management panel', '📋 Unlimited products', '🗂️ Unlimited categories', '🌍 3 languages', '🎨 All designs', '🔳 Colorful QR design with logo', '🛒 Cart to collect items', '📷 Unlimited photos', '👁️ In stock / Out of stock status', '⚡ Instant menu updates', '🛠️ Technical support'],
       bizFeatures: ['✅ Everything in Professional', '🌐 Your own domain', '👥 Multiple users', '📊 Advanced analytics', '🎨 Custom design', '🍽️ Table ordering & waiter call', '🚀 Priority support'],

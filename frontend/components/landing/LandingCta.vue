@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { openModal } = useLeadModal()
+const signupHref = useSignupLink()
 const { L } = useLandingI18n()
 </script>
 
@@ -25,10 +25,10 @@ const { L } = useLandingI18n()
       </p>
 
       <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
-        <button type="button" class="group relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-7 py-4 text-sm font-bold shadow-xl shadow-indigo-600/30 transition hover:-translate-y-0.5 hover:shadow-indigo-500/50" @click="openModal()">
+        <NuxtLink :to="signupHref" class="group relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-7 py-4 text-sm font-bold shadow-xl shadow-indigo-600/30 transition hover:-translate-y-0.5 hover:shadow-indigo-500/50">
           <span class="relative z-10">{{ L.cta.start }}</span>
           <span class="absolute inset-0 -translate-x-full bg-white/25 transition-transform duration-500 group-hover:translate-x-full" />
-        </button>
+        </NuxtLink>
         <a href="#demo" class="rounded-2xl bg-white/5 px-7 py-4 text-sm font-bold text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-white/10">
           {{ L.hero.watchDemo }}
         </a>

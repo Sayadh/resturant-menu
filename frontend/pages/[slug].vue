@@ -54,16 +54,23 @@ const displayRestaurant = computed(() =>
 // SSR fetch dedicated to SEO: renders title/description/canonical/OG + the
 // Restaurant/Menu JSON-LD into the INITIAL HTML (Google + social scrapers see
 // real content, not an empty shell). The interactive UI keeps its lazy fetch.
+// An unknown slug answers HTTP 404 + noindex (no soft-404 "menu not found"
+// pages in Google's index); the friendly not-found UI is unchanged.
+const requestEvent = useRequestEvent()
 const { data: seo } = useAsyncData(
   () => `seo-${slug.value}`,
   async () => {
-    const r = await restaurantService.getRestaurantBySlug(slug.value)
-    if (!r) return null
+    const r = await restaurantService.findRestaurantBySlug(slug.value)
+    if (!r) {
+      if (requestEvent) setResponseStatus(requestEvent, 404)
+      return { r: null, m: null }
+    }
     const m = await menuService.getMenu(r.id, 'hy').catch(() => null)
     return { r, m }
   },
   { watch: [slug] },
 )
+const seoNotFound = computed(() => !!seo.value && !seo.value.r)
 
 const ltPick = (lt?: LocalizedText) => lt?.AM || lt?.EN || lt?.RU || ''
 
@@ -97,6 +104,12 @@ const restaurantSchema = computed(() => {
 })
 
 useHead(() => {
+  if (seoNotFound.value) {
+    return {
+      title: 'Մենյուն չի գտնվել | menus.am',
+      meta: [{ name: 'robots', content: 'noindex, follow' }],
+    }
+  }
   const r = seo.value?.r || restaurant.value
   const url = `${SITE.url}/${slug.value}`
   const title = r ? `${r.name} — Մենյու | menus.am` : 'Մենյու | menus.am'

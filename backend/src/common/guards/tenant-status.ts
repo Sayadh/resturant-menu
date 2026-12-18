@@ -13,6 +13,10 @@
 export interface TenantStatus {
   isActive: boolean
   deletedAt: Date | null
+  /** Self-signup trial end (null = not a trial tenant). */
+  trialEndsAt?: Date | null
+  /** Last day covered by the latest recorded payment (DATE column). */
+  paidUntil?: Date | null
 }
 
 export type TenantBlockReason = 'missing' | 'deleted' | 'suspended'
@@ -39,3 +43,32 @@ export function tenantBlockMessage(reason: TenantBlockReason): string {
     ? 'This restaurant is suspended. Please contact support.'
     : 'This restaurant is no longer available.'
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Free-trial lock. A self-registered restaurant gets the full Professional
+// plan until trialEndsAt. After that its PUBLIC MENU keeps working (guests
+// are never punished), but the owner's admin turns read-only until a recorded
+// payment covers today. Tenants with no trial (NULL) are never locked.
+// ─────────────────────────────────────────────────────────────────────────
+
+/** 'YYYY-MM-DD' of an instant in UTC — DATE columns are stored as UTC days. */
+const utcDay = (d: Date) => d.toISOString().slice(0, 10)
+
+export function isTrialLocked(
+  status: Pick<TenantStatus, 'trialEndsAt' | 'paidUntil'> | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  const ends = status?.trialEndsAt
+  if (!ends) return false
+  if (now.getTime() <= ends.getTime()) return false
+  // A payment whose period still includes today unlocks the admin.
+  const paid = status?.paidUntil
+  if (paid && utcDay(paid) >= utcDay(now)) return false
+  return true
+}
+
+/** Length of the self-signup free trial (full Professional). */
+export const TRIAL_DAYS = 30
+
+/** Machine-readable error the admin turns into its "trial ended" screen. */
+export const TRIAL_EXPIRED = 'TRIAL_EXPIRED'

@@ -17,6 +17,8 @@ export interface AdminRestaurantRow {
   products: number
   /** The payment whose period runs longest, or null when none was recorded. */
   payment: RestaurantPayment | null
+  /** Self-signup free trial end (ISO instant); null = not a trial tenant. */
+  trialEndsAt: string | null
   createdAt: string
 }
 
@@ -49,6 +51,8 @@ export interface UpdateRestaurantInput {
   defaultLang?: string
   isActive?: boolean
   planKey?: PlanKey
+  /** Trial end day 'YYYY-MM-DD' (runs through that day); null = no trial. */
+  trialEndsAt?: string | null
   address?: string
   phone?: string
   ownerEmail?: string

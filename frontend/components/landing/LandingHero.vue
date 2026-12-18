@@ -1,11 +1,14 @@
 <script setup lang="ts">
-const { openModal } = useLeadModal()
+import { THEMES } from '~/data/themeCatalog'
+const signupHref = useSignupLink()
 const { L } = useLandingI18n()
+// Product facts only — each is true by construction (counts come from the
+// catalogue), so the hero never claims customers/uptime we can't back up.
 const stats = computed(() => [
-  { value: '20+', label: L.value.hero.stats.partners },
-  { value: '1000+', label: L.value.hero.stats.products },
-  { value: '99.9%', label: L.value.hero.stats.uptime },
-  { value: '24/7', label: L.value.hero.stats.support },
+  { value: '3', label: L.value.hero.stats.languages },
+  { value: String(THEMES.filter((t) => t.available).length), label: L.value.hero.stats.designs },
+  { value: 'AI', label: L.value.hero.stats.ai },
+  { value: '24/7', label: L.value.hero.stats.online },
 ])
 </script>
 
@@ -33,12 +36,13 @@ const stats = computed(() => [
           {{ L.hero.subtitle }}
         </p>
 
-        <div class="mt-9 flex flex-wrap items-center gap-3.5">
-          <button type="button" class="group relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-6 py-3.5 text-sm font-semibold shadow-xl shadow-indigo-600/30 transition hover:-translate-y-0.5 hover:shadow-indigo-500/50" @click="openModal()">
+        <div class="mt-9 flex flex-col items-center gap-3.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <NuxtLink :to="signupHref" class="cta-trial group relative inline-flex w-full max-w-xs items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-500 via-violet-600 to-fuchsia-500 px-6 py-3.5 text-sm font-semibold transition hover:-translate-y-0.5 sm:w-auto">
+            <span class="cta-shine" aria-hidden="true" />
             <span class="relative z-10">{{ L.hero.start }}</span>
-            <span class="absolute inset-0 -translate-x-full bg-white/20 transition-transform duration-500 group-hover:translate-x-full" />
-          </button>
-          <a href="#demo" class="inline-flex items-center gap-2 rounded-2xl bg-white/5 px-6 py-3.5 text-sm font-semibold text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-white/10">
+            <svg class="cta-arrow relative z-10" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </NuxtLink>
+          <a href="#demo" class="inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-white/5 px-6 py-3.5 text-sm font-semibold text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-white/10 sm:w-auto">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
             {{ L.hero.watchDemo }}
           </a>
@@ -133,7 +137,46 @@ const stats = computed(() => [
   0%, 100% { transform: rotate(-6deg) translateY(0); }
   50% { transform: rotate(-6deg) translateY(-10px); }
 }
+/* "Start free" CTA: moving gradient + periodic shine + pulsing halo. */
+.cta-trial {
+  background-size: 200% 100%;
+  box-shadow: 0 12px 32px -8px rgba(79, 70, 229, 0.55);
+  animation: cta-gradient 6s ease-in-out infinite, cta-pulse 2.4s ease-out infinite;
+}
+.cta-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: cta-shine 3.2s ease-in-out infinite;
+}
+.cta-arrow {
+  transition: transform 0.2s ease;
+  animation: cta-nudge 2.4s ease-in-out infinite;
+}
+.cta-trial:hover .cta-arrow {
+  transform: translateX(3px);
+}
+@keyframes cta-gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes cta-shine {
+  0%, 55% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+@keyframes cta-pulse {
+  0% { box-shadow: 0 12px 32px -8px rgba(79, 70, 229, 0.55), 0 0 0 0 rgba(139, 92, 246, 0.55); }
+  70%, 100% { box-shadow: 0 12px 32px -8px rgba(79, 70, 229, 0.55), 0 0 0 14px rgba(139, 92, 246, 0); }
+}
+@keyframes cta-nudge {
+  0%, 60%, 100% { translate: 0 0; }
+  70% { translate: 4px 0; }
+  80% { translate: 0 0; }
+  90% { translate: 3px 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .glow, .animate-float { animation: none; }
+  .glow, .animate-float, .cta-trial, .cta-shine, .cta-arrow { animation: none; }
+  .cta-shine { display: none; }
 }
 </style>

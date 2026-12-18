@@ -55,3 +55,40 @@ export function paymentState(
   const state: PaymentState = daysLeft < 0 ? 'expired' : daysLeft <= SOON_DAYS ? 'soon' : 'active'
   return { state, daysLeft, upcoming: payment.paidAt > today }
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Self-signup free trial (backend: TRIAL_DAYS + isTrialLocked).
+// ─────────────────────────────────────────────────────────────────────────
+
+/** Length of the free trial — keep in sync with the backend's TRIAL_DAYS. */
+export const TRIAL_DAYS = 30
+
+export type TrialState = 'active' | 'soon' | 'expired'
+
+/** The viewer-local calendar day of an instant, as 'YYYY-MM-DD'. */
+const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+/**
+ * Where a trial tenant stands. Null when there is no trial OR a payment covers
+ * today (a paying customer is no longer "on trial") — mirrors the backend lock.
+ */
+export function trialState(
+  trialEndsAt: string | null | undefined,
+  payment: { paidUntil: string } | null | undefined,
+  now: Date = new Date(),
+): { state: TrialState; daysLeft: number; endsDay: string; startDay: string; progress: number } | null {
+  if (!trialEndsAt) return null
+  if (payment && payment.paidUntil >= localDay(now)) return null
+  const ends = new Date(trialEndsAt)
+  const msLeft = ends.getTime() - now.getTime()
+  const daysLeft = Math.max(0, Math.ceil(msLeft / 86_400_000))
+  const total = TRIAL_DAYS * 86_400_000
+  const state: TrialState = msLeft <= 0 ? 'expired' : daysLeft <= SOON_DAYS ? 'soon' : 'active'
+  return {
+    state,
+    daysLeft,
+    endsDay: localDay(ends),
+    startDay: localDay(new Date(ends.getTime() - total)),
+    progress: Math.min(100, Math.max(0, Math.round(((total - msLeft) / total) * 100))),
+  }
+}

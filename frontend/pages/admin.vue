@@ -18,7 +18,8 @@ import {
 } from '~/services'
 import type { ThemeId } from '~/models/types'
 import { superAdminService, type AdminRestaurantRow } from '~/services/superAdminService'
-import { daysBetween, displayDay, paymentState, todayDay } from '~/utils/billing'
+import { daysBetween, displayDay, paymentState, todayDay, trialState, TRIAL_DAYS } from '~/utils/billing'
+import { CONTACT_PHONE, CONTACT_PHONE_TEL, CONTACT_TELEGRAM_URL } from '~/data/contact'
 import { leadService } from '~/services/leadService'
 
 // The admin manages exactly one restaurant — the signed-in owner's tenant.
@@ -79,8 +80,16 @@ const busy = ref(false)
 // so a stale/seed restaurant is never flashed on refresh.
 const pageReady = ref(false)
 const toast = ref('')
+// Set when the API refuses a change because the free trial is over.
+const trialLockedByApi = ref(false)
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 const flash = (m: string) => {
+  // The trial ran out while the admin was open: show the lock screen instead
+  // of a cryptic code in a toast.
+  if (m === 'TRIAL_EXPIRED') {
+    trialLockedByApi.value = true
+    return
+  }
   toast.value = m
   clearTimeout(toastTimer) // a newer message gets its full 2 s
   toastTimer = setTimeout(() => (toast.value = ''), 2000)
@@ -158,6 +167,30 @@ const subBanner = computed(() => {
   }
 })
 
+// ── self-signup free trial (backend: TRIAL_DAYS + isTrialLocked) ────────
+// Null for tenants without a trial and for trial tenants who have paid.
+const trial = computed(() => {
+  if (isSuperAdmin.value) return null
+  const st = trialState(restaurant.value.trialEndsAt, restaurant.value.subscription)
+  if (!st) return null
+  return {
+    ...st,
+    tone: SUB_TONE[st.state],
+    note:
+      st.state === 'expired'
+        ? t('trialEnded')
+        : st.daysLeft <= 1
+          ? t('trialEndsToday')
+          : `${st.daysLeft} ${t('paymentDaysLeft')}`,
+  }
+})
+/** Trial over and unpaid → the admin is read-only; show the lock screen. */
+const trialLocked = computed(() => !isSuperAdmin.value && (trial.value?.state === 'expired' || trialLockedByApi.value))
+/** Banner on the other pages while the trial's last week runs. */
+const trialBanner = computed(() =>
+  trial.value?.state === 'soon' ? t('trialSoonMsg').replace('{date}', displayDay(trial.value.endsDay)) : '',
+)
+
 const upgrade = reactive({ open: false, resource: 'product' as 'product' | 'category', limit: 0 })
 const openUpgrade = (resource: 'product' | 'category', limit: number) => {
   Object.assign(upgrade, { open: true, resource, limit })
@@ -165,12 +198,15 @@ const openUpgrade = (resource: 'product' | 'category', limit: number) => {
 
 // Plans the current tier can upgrade to (Starter → Professional/Business, etc.).
 const upgradeTargets = computed(() => {
+  if (trial.value) return ['Professional', 'Business', 'Starter']
   const key = restaurant.value.planKey ?? 'free'
   if (key === 'free') return ['Professional', 'Business']
   if (key === 'pro') return ['Business']
   return []
 })
-const planChangeLabel = computed(() => `${planName.value} → ${upgradeReq.target}`)
+/** What the request upgrades FROM: the plan, or "Trial" for a trial tenant. */
+const upgradeFrom = computed(() => (trial.value ? t('trialShort') : planName.value))
+const planChangeLabel = computed(() => `${upgradeFrom.value} → ${upgradeReq.target}`)
 
 // In-app plan-upgrade request → Telegram (via the shared lead endpoint).
 const upgradeReq = reactive({ open: false, org: '', phone: '', target: 'Professional', busy: false })
@@ -285,7 +321,7 @@ const loadSuperAdmin = async () => {
 }
 
 // Edit an existing restaurant (name / theme / language / active).
-const saEdit = reactive({ open: false, id: '', name: '', themeKey: 'aria', defaultLang: 'hy', isActive: true, planKey: 'free' as 'free' | 'pro' | 'business', address: '', phone: '', ownerEmail: '', ownerPassword: '' })
+const saEdit = reactive({ open: false, id: '', name: '', themeKey: 'aria', defaultLang: 'hy', isActive: true, planKey: 'free' as 'free' | 'pro' | 'business', address: '', phone: '', ownerEmail: '', ownerPassword: '', trialEnd: '', trialEndOrig: '' })
 const saSaving = ref(false)
 const saEditError = ref('')
 
@@ -303,7 +339,17 @@ const openEditRestaurant = (r: AdminRestaurantRow) => {
     phone: r.phone || '',
     ownerEmail: r.ownerEmail || '',
     ownerPassword: '',
+    // Trial end as a day in Yerevan ('YYYY-MM-DD'); '' = not a trial tenant.
+    trialEnd: r.trialEndsAt ? yerevanDay(r.trialEndsAt) : '',
+    trialEndOrig: r.trialEndsAt ? yerevanDay(r.trialEndsAt) : '',
   })
+}
+/** The Yerevan calendar day of an ISO instant (the backend stores trial ends as end-of-day +04:00). */
+const yerevanDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Yerevan' })
+/** Super-admin table: where a trial tenant stands (null = no trial / paid). */
+const saTrial = (r: AdminRestaurantRow) => {
+  const st = trialState(r.trialEndsAt, r.payment)
+  return st ? { ...st, day: displayDay(yerevanDay(r.trialEndsAt as string)) } : null
 }
 
 const saSave = async () => {
@@ -320,6 +366,8 @@ const saSave = async () => {
       defaultLang: saEdit.defaultLang,
       isActive: saEdit.isActive,
       planKey: saEdit.planKey,
+      // Only when changed: '' clears the trial, a day sets/extends it.
+      ...(saEdit.trialEnd !== saEdit.trialEndOrig ? { trialEndsAt: saEdit.trialEnd || null } : {}),
       address: saEdit.address.trim(),
       phone: saEdit.phone.trim(),
       ...(email ? { ownerEmail: email } : {}),
@@ -1502,7 +1550,45 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
           <span aria-hidden="true">{{ subBanner.expired ? '⛔' : '⏳' }}</span>
           <span>{{ subBanner.text }}</span>
         </div>
+        <!-- Free trial's last week — on every page except the dashboard (it has the card) -->
+        <div
+          v-if="trialBanner && !trialLocked && active !== 'dashboard'"
+          class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+          role="status"
+        >
+          <span aria-hidden="true">⏳</span>
+          <span class="flex-1">{{ trialBanner }}</span>
+          <button type="button" class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700" @click="openUpgradeRequest()">{{ t('trialChoosePlan') }}</button>
+        </div>
 
+        <!-- Free trial over and unpaid: the admin is read-only (the public menu keeps working) -->
+        <section v-if="trialLocked" class="mx-auto max-w-xl py-6 sm:py-12" aria-labelledby="trial-lock-title">
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="bg-gradient-to-br from-indigo-600 to-violet-600 px-6 py-7 text-white">
+              <p class="text-3xl" aria-hidden="true">⏳</p>
+              <h1 id="trial-lock-title" class="mt-3 text-xl font-bold">{{ t('trialLockTitle') }}</h1>
+              <p class="mt-1.5 text-sm text-indigo-100">{{ t('trialLockSub').replace('{days}', String(TRIAL_DAYS)) }}</p>
+            </div>
+            <div class="space-y-4 px-6 py-6">
+              <p class="flex items-start gap-2.5 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800">
+                <span aria-hidden="true">✅</span>
+                <span>{{ t('trialLockMenuLive') }}</span>
+              </p>
+              <p class="text-sm leading-relaxed text-slate-600">{{ t('trialLockBody') }}</p>
+              <div class="flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  class="flex-1 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
+                  @click="openUpgradeRequest()"
+                >{{ t('trialChoosePlan') }}</button>
+                <a :href="`tel:${CONTACT_PHONE_TEL}`" class="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-center text-sm font-semibold text-slate-800 transition hover:bg-slate-50">📞 {{ CONTACT_PHONE }}</a>
+              </div>
+              <a :href="CONTACT_TELEGRAM_URL" target="_blank" rel="noopener" class="block text-center text-xs font-semibold text-indigo-600 hover:underline">Telegram</a>
+            </div>
+          </div>
+        </section>
+
+        <template v-if="!trialLocked">
         <!-- SUPER_ADMIN · RESTAURANTS -->
         <section v-if="active === 'restaurants'" class="space-y-6">
           <div>
@@ -1597,6 +1683,11 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
                       class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold"
                       :class="r.planKey === 'business' ? 'bg-amber-100 text-amber-700' : r.planKey === 'pro' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-500'"
                     >{{ r.planKey === 'pro' ? 'Professional' : r.planKey === 'business' ? 'Business' : 'Starter' }}</span>
+                    <span
+                      v-if="saTrial(r)"
+                      class="mt-1 flex w-fit items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                      :class="saTrial(r)!.state === 'expired' ? 'bg-rose-100 text-rose-700' : saTrial(r)!.state === 'soon' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-700'"
+                    >{{ saTrial(r)!.state === 'expired' ? t('trialSaExpired') : t('trialSaUntil') }} {{ saTrial(r)!.day }}</span>
                   </td>
                   <td class="px-4 py-3">
                     <button
@@ -1668,9 +1759,16 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
                   <span v-if="isPaidPlan">★</span>{{ planName }}
                 </span>
                 <span v-if="sub" class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="sub.tone.pill">{{ sub.label }}</span>
+                <span v-if="trial" class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="trial.tone.pill">{{ t('trialBadge') }}</span>
               </div>
               <button
-                v-if="!isPaidPlan"
+                v-if="trial"
+                type="button"
+                class="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                @click="openUpgradeRequest()"
+              >{{ t('trialChoosePlan') }}</button>
+              <button
+                v-else-if="!isPaidPlan"
                 type="button"
                 class="text-sm font-semibold text-indigo-600 hover:underline"
                 @click="openUpgradeRequest()"
@@ -1704,6 +1802,32 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
                 class="mt-3 rounded-lg px-3 py-2 text-sm font-medium"
                 :class="subBanner.expired ? 'bg-rose-50 text-rose-800' : 'bg-amber-50 text-amber-900'"
               >{{ subBanner.text }}</p>
+            </div>
+            <!-- Free trial period -->
+            <div v-else-if="trial" class="mt-4 border-t border-slate-100 pt-4">
+              <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+                <p class="text-sm text-slate-500">
+                  {{ t('trialUntil') }}
+                  <span class="ml-1 text-xl font-bold tabular-nums" :class="trial.tone.text">{{ displayDay(trial.endsDay) }}</span>
+                </p>
+                <p class="text-sm font-semibold" :class="trial.tone.text">{{ trial.note }}</p>
+              </div>
+              <div
+                class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"
+                role="progressbar"
+                :aria-valuenow="trial.progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <div class="h-full rounded-full transition-all" :class="trial.tone.bar" :style="{ width: trial.progress + '%' }" />
+              </div>
+              <div class="mt-1.5 flex justify-between text-xs tabular-nums text-slate-400">
+                <span>{{ displayDay(trial.startDay) }}</span>
+                <span>{{ displayDay(trial.endsDay) }}</span>
+              </div>
+              <p class="mt-3 rounded-lg px-3 py-2 text-sm" :class="trial.state === 'soon' ? 'bg-amber-50 font-medium text-amber-900' : 'bg-indigo-50 text-indigo-900'">
+                {{ trial.state === 'soon' ? trialBanner : t('trialInfo').replace('{days}', String(TRIAL_DAYS)) }}
+              </p>
             </div>
             <p v-else-if="isPaidPlan" class="mt-3 text-sm text-slate-400">{{ t('subNoPayment') }}</p>
 
@@ -2101,6 +2225,7 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
             </ClientOnly>
           </div>
         </section>
+        </template>
 
       </main>
     </div>
@@ -2406,6 +2531,14 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
           </select>
         </label>
         <label class="block">
+          <span class="text-xs font-medium text-slate-600">{{ t('trialEndLabel') }}</span>
+          <span class="mt-1 flex gap-2">
+            <input v-model="saEdit.trialEnd" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <button v-if="saEdit.trialEnd" type="button" class="shrink-0 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50" @click="saEdit.trialEnd = ''">{{ t('trialEndClear') }}</button>
+          </span>
+          <span class="mt-1 block text-[11px] text-slate-400">{{ t('trialEndHint') }}</span>
+        </label>
+        <label class="block">
           <span class="text-xs font-medium text-slate-600">{{ t('addressLabel') }}</span>
           <input v-model="saEdit.address" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="ք. Երևան, ..." />
         </label>
@@ -2501,7 +2634,7 @@ const saveRestaurant = () => withBusy(() => rs.saveRestaurant({ ...restaurant.va
         <label class="block">
           <span class="lbl">{{ t('planChange') }}</span>
           <select v-model="upgradeReq.target" class="inp">
-            <option v-for="p in upgradeTargets" :key="p" :value="p">{{ planName }} → {{ p }}</option>
+            <option v-for="p in upgradeTargets" :key="p" :value="p">{{ upgradeFrom }} → {{ p }}</option>
           </select>
         </label>
       </div>

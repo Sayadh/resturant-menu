@@ -306,6 +306,45 @@ const T: Dict = {
   subStatusExpired: { hy: 'Ժամկետանց', ru: 'Просрочена', en: 'Expired' },
   subStatusUpcoming: { hy: 'Սկսվում է {date}-ին', ru: 'Начинается {date}', en: 'Starts on {date}' },
   subNoPayment: { hy: 'Վճարման ժամկետը դեռ նշված չէ', ru: 'Срок оплаты ещё не указан', en: 'No payment period recorded yet' },
+
+  // self-signup free trial
+  trialBadge: { hy: 'Անվճար փորձաշրջան', ru: 'Бесплатный период', en: 'Free trial' },
+  trialShort: { hy: 'Փորձաշրջան', ru: 'Пробный период', en: 'Trial' },
+  trialUntil: { hy: 'Փորձաշրջանը՝ մինչև', ru: 'Пробный период до', en: 'Trial until' },
+  trialInfo: {
+    hy: 'Դուք օգտվում եք Professional փաթեթի բոլոր հնարավորություններից՝ {days} օր անվճար։ Ժամկետից հետո մենյուն կշարունակի աշխատել հյուրերի համար, իսկ խմբագրելու համար անհրաժեշտ կլինի ընտրել փաթեթ։',
+    ru: 'Вам доступны все возможности Professional — {days} дней бесплатно. После этого меню продолжит работать для гостей, а для редактирования нужно будет выбрать тариф.',
+    en: 'You have everything in Professional — {days} days free. Afterwards the menu keeps working for guests; to edit it you’ll choose a plan.',
+  },
+  trialSoonMsg: {
+    hy: 'Անվճար փորձաշրջանն ավարտվում է {date}-ին։ Ընտրեք փաթեթ, որ շարունակեք խմբագրել մենյուն։',
+    ru: 'Бесплатный период заканчивается {date}. Выберите тариф, чтобы продолжить редактировать меню.',
+    en: 'Your free trial ends on {date}. Choose a plan to keep editing your menu.',
+  },
+  trialEnded: { hy: 'Փորձաշրջանն ավարտվել է', ru: 'Пробный период закончился', en: 'Trial has ended' },
+  trialEndsToday: { hy: 'Ավարտվում է այսօր', ru: 'Заканчивается сегодня', en: 'Ends today' },
+  trialChoosePlan: { hy: 'Ընտրել փաթեթ', ru: 'Выбрать тариф', en: 'Choose a plan' },
+  trialLockTitle: { hy: 'Անվճար փորձաշրջանն ավարտվել է', ru: 'Бесплатный период закончился', en: 'Your free trial has ended' },
+  trialLockSub: { hy: 'Ձեր {days} օրը Professional-ով ավարտվեց', ru: 'Ваши {days} дней Professional закончились', en: 'Your {days} days of Professional are over' },
+  trialLockMenuLive: {
+    hy: 'Ձեր մենյուն շարունակում է աշխատել․ հյուրերը QR կոդով տեսնում են այն ինչպես նախկինում։',
+    ru: 'Ваше меню продолжает работать — гости по-прежнему открывают его по QR-коду.',
+    en: 'Your menu is still live — guests keep opening it from the QR code as before.',
+  },
+  trialLockBody: {
+    hy: 'Մենյուն խմբագրելու համար (ապրանքներ, գներ, նկարներ, դիզայն) ընտրեք փաթեթ․ թողեք հայտ կամ զանգահարեք մեզ, և մենք կակտիվացնենք այն նույն օրը։ Ձեր բոլոր տվյալները պահպանված են։',
+    ru: 'Чтобы редактировать меню (товары, цены, фото, дизайн), выберите тариф — оставьте заявку или позвоните нам, и мы активируем его в тот же день. Все ваши данные сохранены.',
+    en: 'To edit your menu (items, prices, photos, design) choose a plan — leave a request or call us and we’ll activate it the same day. All your data is kept.',
+  },
+  trialSaUntil: { hy: 'Փորձ․ մինչև', ru: 'Проба до', en: 'Trial till' },
+  trialSaExpired: { hy: 'Փորձ․ ավարտված', ru: 'Проба истекла', en: 'Trial ended' },
+  trialEndLabel: { hy: 'Փորձաշրջանի ավարտ', ru: 'Конец пробного периода', en: 'Trial end' },
+  trialEndClear: { hy: 'Հանել', ru: 'Убрать', en: 'Clear' },
+  trialEndHint: {
+    hy: 'Ներառյալ այդ օրը։ Դատարկ՝ փորձաշրջան չկա։ Վճարում նշելիս ադմինն ինքնին բացվում է։',
+    ru: 'Включая этот день. Пусто — без пробного периода. Запись оплаты сама открывает админку.',
+    en: 'Inclusive. Empty = no trial. Recording a payment unlocks the admin by itself.',
+  },
   subSoonMsg: {
     hy: 'Բաժանորդագրության ժամկետն ավարտվում է {date}-ին։ Երկարացնելու համար կապվեք մեզ հետ։',
     ru: 'Подписка заканчивается {date}. Чтобы продлить, свяжитесь с нами.',

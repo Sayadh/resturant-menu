@@ -1,15 +1,17 @@
 <script setup lang="ts">
-// Reusable keyword landing page. Given a slug, it pulls its content from
-// data/seoPages, sets unique <title>/description/canonical + JSON-LD
-// (SoftwareApplication, FAQPage, Breadcrumb) and reuses the marketing blocks.
-import { seoPages, localizeSeoPage } from '~/data/seoPages'
-import { SITE, faqSchema, breadcrumbSchema, softwareSchema } from '~/data/seo'
+// Reusable keyword landing (pillar) page. Given a slug, it pulls its content
+// from data/seoPages, sets localized <title>/description/canonical/hreflang +
+// JSON-LD (SoftwareApplication, FAQPage, Breadcrumb), links the topic cluster
+// (sibling pillars + supporting articles) and reuses the marketing blocks.
+import { seoPages, seoPageSlugs, localizeSeoPage } from '~/data/seoPages'
+import { articlesForPillar, localizeArticle } from '~/data/blog'
+import { faqSchema, breadcrumbSchema, softwareSchema } from '~/data/seo'
 
 const props = defineProps<{ slug: string }>()
 const page = seoPages[props.slug]
-const { openModal } = useLeadModal()
 const { L, lang } = useLandingI18n()
 const { toLocale, absolute } = useLocale()
+const signupHref = useSignupLink()
 
 // Per-locale content so each language URL carries its own localized <head>.
 const byLocale = { hy: localizeSeoPage(page, 'hy'), ru: localizeSeoPage(page, 'ru'), en: localizeSeoPage(page, 'en') }
@@ -23,11 +25,21 @@ useI18nSeo(() => ({
   description: { hy: byLocale.hy.description, ru: byLocale.ru.description, en: byLocale.en.description },
 }))
 
+// Internal links: sibling pillar pages + the articles that support this one.
+const otherPages = computed(() =>
+  seoPageSlugs
+    .filter((s) => s !== props.slug)
+    .map((s) => ({ to: toLocale(`/${s}`, lang.value), title: localizeSeoPage(seoPages[s]!, lang.value).h1 })),
+)
+const guides = computed(() =>
+  articlesForPillar(props.slug).map((a) => ({ to: toLocale(`/blog/${a.slug}`, lang.value), title: localizeArticle(a, lang.value).title })),
+)
+
 useJsonLd(() => [
   softwareSchema,
   faqSchema(view.value.faq),
   breadcrumbSchema([
-    { name: 'Գլխավոր', url: absolute(toLocale('/', lang.value)) },
+    { name: L.value.blog.home, url: absolute(toLocale('/', lang.value)) },
     { name: view.value.keyword, url: canonicalUrl.value },
   ]),
 ])
@@ -48,7 +60,7 @@ useJsonLd(() => [
           <h1 class="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl">{{ view.h1 }}</h1>
           <p class="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">{{ view.intro }}</p>
           <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" class="rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-6 py-3.5 text-sm font-semibold shadow-xl shadow-indigo-600/30 transition hover:-translate-y-0.5" @click="openModal(view.keyword)">{{ L.hero.start }}</button>
+            <NuxtLink :to="signupHref" class="rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-6 py-3.5 text-sm font-semibold shadow-xl shadow-indigo-600/30 transition hover:-translate-y-0.5">{{ L.hero.start }}</NuxtLink>
             <NuxtLink :to="pricingHref" class="rounded-2xl px-6 py-3.5 text-sm font-semibold text-slate-200 ring-1 ring-white/15 transition hover:bg-white/5">{{ L.pricing.view }}</NuxtLink>
           </div>
         </div>
@@ -72,6 +84,28 @@ useJsonLd(() => [
               <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ f.a }}</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Internal links (topic cluster) -->
+      <section class="mx-auto max-w-4xl px-5 py-16 sm:px-8 sm:py-20">
+        <div class="grid gap-10 sm:grid-cols-2">
+          <nav v-if="guides.length" :aria-label="L.blog.moreGuides">
+            <h2 class="text-lg font-bold text-slate-900">{{ L.blog.moreGuides }}</h2>
+            <ul class="mt-4 space-y-2.5">
+              <li v-for="g in guides" :key="g.to">
+                <NuxtLink :to="g.to" class="font-medium text-indigo-600 hover:underline">{{ g.title }}</NuxtLink>
+              </li>
+            </ul>
+          </nav>
+          <nav :aria-label="L.blog.morePages">
+            <h2 class="text-lg font-bold text-slate-900">{{ L.blog.morePages }}</h2>
+            <ul class="mt-4 space-y-2.5">
+              <li v-for="p in otherPages" :key="p.to">
+                <NuxtLink :to="p.to" class="font-medium text-indigo-600 hover:underline">{{ p.title }}</NuxtLink>
+              </li>
+            </ul>
+          </nav>
         </div>
       </section>
 

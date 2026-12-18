@@ -17,9 +17,9 @@ useI18nSeo({
     en: 'QR Menu & Online Menu Platform for Restaurants | menus.am',
   },
   description: {
-    hy: 'Ստեղծեք ժամանակակից QR Menu ձեզ համար։ Թվային մենյու, 3 լեզու, AI թարգմանություն, հեշտ կառավարում, Online Menu և QR Code Menu՝ menus.am-ում։',
-    ru: 'Создайте современное QR-меню для ресторана или кафе. Цифровое меню, 3 языка, AI-перевод, простое управление, онлайн-меню и QR-код меню на menus.am.',
-    en: 'Create a modern QR menu for your restaurant or café. Digital menu, 3 languages, AI translation, easy management, online menu and QR code menu on menus.am.',
+    hy: 'Ստեղծեք ժամանակակից QR Menu ձեր ռեստորանի համար՝ 1 ամիս անվճար։ Թվային մենյու, 3 լեզու, AI թարգմանություն, հեշտ կառավարում՝ menus.am-ում։',
+    ru: 'Создайте современное QR-меню для ресторана или кафе — 1 месяц бесплатно. Цифровое меню, 3 языка, AI-перевод и простое управление на menus.am.',
+    en: 'Create a modern QR menu for your restaurant or café — 1 month free. Digital menu, 3 languages, AI translation and easy management on menus.am.',
   },
 })
 useHead({ meta: [{ name: 'theme-color', content: '#0B1020' }] })

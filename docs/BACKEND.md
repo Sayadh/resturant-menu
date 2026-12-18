@@ -147,6 +147,16 @@ relation հավասար է ևս մեկ round-trip դեպի հեռավոր բազ
 - Idempotent (չջնջվածի վրա՝ `200`), tenant-ը JWT-ից (այլ ռեստորանի id → `404`), plan limit-ը ստուգվում է (`assertCanCreate(…, adding)`), ծնողը պետք է կենդանի լինի (`409`)։
 - Public cache-ը մաքրվում է `CacheInvalidationInterceptor`-ով։
 
+## Ինքնուրույն գրանցում և անվճար փորձաշրջան
+
+- `POST /admin/auth/register` (public, 5 գրանցում/ժամ/IP) — ռեստորան + owner, **Professional**, `trialEndsAt = now + TRIAL_DAYS` (30)։ Վերադարձնում է tokens (ինչպես login)։ Հեռախոսը պարտադիր է, honeypot `website`։ Telegram-ով ծանուցում է թիմին (`TelegramService.notify`, չի խափանում գրանցումը)։
+- `GET /admin/auth/slug-available?slug=` — ձևի live ստուգում (`format | reserved | taken`)։
+- Ռեստորանի ստեղծումը մեկ տեղում է՝ `RestaurantProvisioningService` (super-admin-ն էլ է օգտագործում), մեկ transaction-ով։ Զբաղված slug/email → `409` + `SLUG_TAKEN` / `EMAIL_TAKEN`։
+- Slug-ի կանոնները՝ `common/utils/slug.ts` (3–40, `a-z0-9-`, արգելված անուններ՝ admin, blog, register, qr-menu…)։ Կիրառվում է նաև super-admin-ի ստեղծման վրա։
+- **Lock** (`isTrialLocked`, `common/guards/tenant-status.ts`). եթե `trialEndsAt` անցել է և ոչ մի վճարում չի ծածկում այսօրը → `RestaurantScopeGuard`-ը մերժում է ադմինի ամեն **փոփոխություն** (`403 TRIAL_EXPIRED`), GET-երն աշխատում են (ադմինը բացվում է read-only և ցույց է տալիս փակման էկրանը)։ **Public մենյուն երբեք չի փակվում։** `trialEndsAt = NULL` (բոլոր հին ռեստորանները) → ոչինչ չի փոխվում։
+- Super-admin. `PATCH /super-admin/restaurants/:id { trialEndsAt: 'YYYY-MM-DD' | null }` — երկարացնել/հանել (ներառյալ այդ օրը, Երևանի ժամով)։ Վճարում նշելը ինքնին բացում է ադմինը։
+- Migration՝ `20261217090000_restaurant_trial` (additive)։
+
 ## Controller → Service → Prisma օրինակ
 
 ```ts

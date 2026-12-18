@@ -1,10 +1,11 @@
-import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Post, Query, Req } from '@nestjs/common'
 import { Throttle } from '@nestjs/throttler'
 import type { Request } from 'express'
 import { createHash } from 'node:crypto'
 import { AuthService, type IssueContext } from './auth.service'
 import { LoginDto } from './dto/login.dto'
 import { RefreshDto } from './dto/refresh.dto'
+import { RegisterDto } from './dto/register.dto'
 import { Public } from '../common/decorators/public.decorator'
 
 @Public()
@@ -18,6 +19,20 @@ export class AuthController {
   @HttpCode(200)
   login(@Body() dto: LoginDto, @Req() req: Request) {
     return this.auth.login(dto.email, dto.password, this.ctx(req))
+  }
+
+  // Self-signup (free trial). Tight per-IP limit: 5 sign-ups an hour.
+  @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
+  @Post('register')
+  register(@Body() dto: RegisterDto, @Req() req: Request) {
+    return this.auth.register(dto, this.ctx(req))
+  }
+
+  // Live address check for the sign-up form.
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Get('slug-available')
+  slugAvailable(@Query('slug') slug: string) {
+    return this.auth.slugAvailability(slug)
   }
 
   @Post('refresh')

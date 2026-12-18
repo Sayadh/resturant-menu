@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { SignupInput } from '~/services/signupService'
 
 // ─────────────────────────────────────────────────────────────────────────
 // Admin auth store. Access token lives in memory (per tab); the long-lived
@@ -72,6 +73,30 @@ export const useAuthStore = defineStore('auth', () => {
     if (!res.data.user) await fetchMe()
   }
 
+  /**
+   * Self-signup: creates the restaurant on a free trial and signs the owner in.
+   * Errors keep the backend's machine codes (EMAIL_TAKEN, SLUG_TAKEN, …) on
+   * `.errors` so the form can say exactly what to fix.
+   */
+  async function register(input: SignupInput): Promise<void> {
+    try {
+      const res = await $fetch<Envelope<TokenPair>>('/admin/auth/register', {
+        baseURL: base(),
+        method: 'POST',
+        body: input,
+      })
+      setTokens(res.data)
+      if (!res.data.user) await fetchMe()
+    } catch (err: unknown) {
+      const data = (err as { data?: { message?: string; errors?: { code?: string; field?: string }[] } })?.data
+      const status = (err as { response?: { status?: number } })?.response?.status
+      const e = new Error(data?.message || 'Request failed') as Error & { status?: number; errors?: unknown }
+      e.status = status
+      e.errors = data?.errors
+      throw e
+    }
+  }
+
   /** Rotate tokens. Returns the new access token, or null if refresh failed. */
   async function refresh(): Promise<string | null> {
     const rt = refreshToken.value
@@ -140,6 +165,7 @@ export const useAuthStore = defineStore('auth', () => {
     ready,
     isAuthenticated,
     login,
+    register,
     refresh,
     fetchMe,
     logout,

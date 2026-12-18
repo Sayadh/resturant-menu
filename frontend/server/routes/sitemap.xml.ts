@@ -13,8 +13,11 @@ const toLoc = (base: string, loc: string) => {
 }
 const abs = (path: string) => `${BASE}${path === '/' ? '' : path}`
 
+// lastmod must reflect real content changes (Google ignores a lastmod that is
+// always "today"). Bump when marketing/landing content changes substantially.
+const MARKETING_UPDATED = '2026-12-17'
+
 export default defineEventHandler(async (event) => {
-  const today = new Date().toISOString().slice(0, 10)
   const config = useRuntimeConfig(event)
   const apiBase = (config.apiBaseServer as string) || 'http://127.0.0.1:4000/api/v1'
 
@@ -31,11 +34,17 @@ export default defineEventHandler(async (event) => {
   }
 
   // Locale-independent marketing routes (each expands into 3 language URLs).
-  const marketing: { base: string; priority: string; changefreq: string }[] = [
-    { base: '/', priority: '1.0', changefreq: 'weekly' },
-    { base: '/blog', priority: '0.8', changefreq: 'daily' },
-    ...seoPageSlugs.map((s) => ({ base: `/${s}`, priority: '0.9', changefreq: 'weekly' })),
-    ...publishedArticles().map((a) => ({ base: `/blog/${a.slug}`, priority: '0.7', changefreq: 'monthly' })),
+  const marketing: { base: string; priority: string; changefreq: string; lastmod: string }[] = [
+    { base: '/', priority: '1.0', changefreq: 'weekly', lastmod: MARKETING_UPDATED },
+    { base: '/blog', priority: '0.8', changefreq: 'weekly', lastmod: MARKETING_UPDATED },
+    { base: '/register', priority: '0.9', changefreq: 'monthly', lastmod: MARKETING_UPDATED },
+    ...seoPageSlugs.map((s) => ({ base: `/${s}`, priority: '0.9', changefreq: 'weekly', lastmod: MARKETING_UPDATED })),
+    ...publishedArticles().map((a) => ({
+      base: `/blog/${a.slug}`,
+      priority: '0.7',
+      changefreq: 'monthly',
+      lastmod: a.updated ?? a.date,
+    })),
   ]
 
   const marketingUrls = marketing
@@ -49,7 +58,7 @@ export default defineEventHandler(async (event) => {
         )
         return `  <url>
     <loc>${abs(toLoc(m.base, loc))}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${m.lastmod}</lastmod>
     <changefreq>${m.changefreq}</changefreq>
     <priority>${m.priority}</priority>
 ${alternates.join('\n')}
@@ -61,7 +70,7 @@ ${alternates.join('\n')}
   const tenantUrls = restaurantSlugs
     .map(
       (s) =>
-        `  <url><loc>${abs(`/${s}`)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`,
+        `  <url><loc>${abs(`/${s}`)}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`,
     )
     .join('\n')
 

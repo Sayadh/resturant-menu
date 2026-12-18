@@ -55,7 +55,15 @@ export class JwtAuthGuard implements CanActivate {
       where: { id: payload.sub },
       select: {
         passwordChangedAt: true,
-        restaurant: { select: { isActive: true, deletedAt: true } },
+        restaurant: {
+          select: {
+            isActive: true,
+            deletedAt: true,
+            // Free-trial lock (isTrialLocked): trial end + the latest paid day.
+            trialEndsAt: true,
+            payments: { orderBy: { paidUntil: 'desc' }, take: 1, select: { paidUntil: true } },
+          },
+        },
       },
     })
     // A token for a user that no longer exists is not usable either.
@@ -66,7 +74,10 @@ export class JwtAuthGuard implements CanActivate {
 
     // Stashed, not enforced here: /admin/me must stay reachable so a suspended
     // owner can sign in and be shown why the rest of the admin is closed.
-    req.tenantStatus = user.restaurant ?? null
+    const r = user.restaurant
+    req.tenantStatus = r
+      ? { isActive: r.isActive, deletedAt: r.deletedAt, trialEndsAt: r.trialEndsAt, paidUntil: r.payments[0]?.paidUntil ?? null }
+      : null
     req.user = payload
     RequestContext.set({ user: payload })
     return true

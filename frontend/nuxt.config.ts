@@ -26,6 +26,14 @@ export default defineNuxtConfig({
     '/blog/inchpes-tarmacnel-menyun-arcanc': { redirect: { to: '/blog/how-to-update-menu', statusCode: 301 } },
     '/blog/inchu-yntrel-tvayin-menyu': { redirect: { to: '/blog/digital-menu', statusCode: 301 } },
     '/blog/qr-menu-aravelutyunnery': { redirect: { to: '/blog/qr-menu-benefits', statusCode: 301 } },
+    // Articles that competed with their pillar page for the same query were
+    // merged into it (data/blog: published: false) — consolidate the signals.
+    '/blog/qr-menu': { redirect: { to: '/qr-menu', statusCode: 301 } },
+    '/ru/blog/qr-menu': { redirect: { to: '/ru/qr-menu', statusCode: 301 } },
+    '/en/blog/qr-menu': { redirect: { to: '/en/qr-menu', statusCode: 301 } },
+    '/blog/qr-menu-armenia': { redirect: { to: '/qr-menu-armenia', statusCode: 301 } },
+    '/ru/blog/qr-menu-armenia': { redirect: { to: '/ru/qr-menu-armenia', statusCode: 301 } },
+    '/en/blog/qr-menu-armenia': { redirect: { to: '/en/qr-menu-armenia', statusCode: 301 } },
   },
   app: {
     head: {
@@ -37,7 +45,7 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'Ստեղծեք ժամանակակից QR Menu ձեզ համար։ Թվային մենյու, 3 լեզու, AI թարգմանություն, հեշտ կառավարում, Online Menu և QR Code Menu՝ menus.am-ում։',
+            'Ստեղծեք ժամանակակից QR Menu ձեր ռեստորանի համար՝ 1 ամիս անվճար։ Թվային մենյու, 3 լեզու, AI թարգմանություն, հեշտ կառավարում՝ menus.am-ում։',
         },
         {
           name: 'keywords',

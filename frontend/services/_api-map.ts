@@ -365,6 +365,7 @@ export interface ApiAdminRestaurant {
   defaultLanguage?: { code: string } | null
   /** At most one row: the period that runs longest. DATE columns arrive as ISO timestamps. */
   payments?: { paidAt: string; months: number; paidUntil: string }[]
+  trialEndsAt?: string | null
 }
 
 export function mapAdminRestaurant(r: ApiAdminRestaurant): Restaurant {
@@ -395,6 +396,7 @@ export function mapAdminRestaurant(r: ApiAdminRestaurant): Restaurant {
     defaultLanguage: def ?? codes[0] ?? 'hy',
     activeLanguages: codes.length ? codes : ['hy'],
     planKey: (r.plan?.key as Restaurant['planKey']) ?? 'free',
+    trialEndsAt: r.trialEndsAt ?? null,
     subscription: r.payments?.[0]
       ? {
           paidAt: r.payments[0].paidAt.slice(0, 10),

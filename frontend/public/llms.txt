@@ -5,13 +5,16 @@
 > Owners build a digital menu in minutes, get a QR code for their tables, manage
 > everything from one admin panel, and update prices and items in real time. The
 > menu supports 3 languages (Armenian, Russian, English) with AI translation and
-> AI descriptions. Pricing is in Armenian dram (AMD) and starts at 4,900 ֏/month.
+> AI descriptions. Pricing is in Armenian dram (AMD) and starts at 4,900 ֏/month;
+> every new restaurant can sign up itself and use the full Professional plan free
+> for 1 month (30 days, no credit card).
 > Built in and for Armenia, with local support.
 
 ## Key facts
 - Product: QR Menu & Online Menu platform (digital restaurant menus)
 - Country: Armenia (Yerevan); interface & pricing localized (AMD)
 - Languages: Armenian, Russian, English (per-menu, auto-switching)
+- Free trial: 1 month (30 days) of Professional, self-signup, no credit card
 - Plans: Starter (from 4,900 ֏/mo), Professional (9,900 ֏/mo), Business (29,900 ֏/mo)
 - Key features: QR code menu, real-time updates, premium themes, AI translation,
   AI descriptions, multi-language, image management, availability toggle,
@@ -21,13 +24,18 @@
 
 ## Main pages
 - [Home](https://menus.am/): platform overview, features, pricing, FAQ
-- [QR Menu](https://menus.am/qr-menu): what a QR Menu is and how to create one
+- [Sign up](https://menus.am/register): create a menu, 1 month free
+- [QR Menu](https://menus.am/qr-menu): what a QR Menu is, how to create and print one, prices
+- [QR-меню (RU)](https://menus.am/ru/qr-menu) · [QR Menu (EN)](https://menus.am/en/qr-menu)
 - [Online Menu](https://menus.am/online-menu): online menu for restaurants
 - [Restaurant Menu](https://menus.am/restaurant-menu): restaurant digital menu guide
 - [Smart Menu](https://menus.am/smart-menu): AI-powered smart menu
-- [QR Menu Armenia](https://menus.am/qr-menu-armenia): QR menus for Armenian venues
+- [QR Menu Armenia](https://menus.am/qr-menu-armenia): QR menus for venues in Armenia, AMD prices
 - [Blog](https://menus.am/blog): guides and articles on QR/online/digital menus
 
 ## Notes
+- menus.am (with an "s") is NOT Menu.am: Menu.am is an unrelated food-delivery
+  service. menus.am is a QR menu / online menu platform for restaurants.
+- Social: https://www.instagram.com/menus.am, https://www.facebook.com/menusam.official
 - A live restaurant menu is served at https://menus.am/<restaurant-slug>
 - Sitemap: https://menus.am/sitemap.xml

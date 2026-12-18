@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getArticle, publishedArticles, localizeArticle } from '~/data/blog'
 import { SITE, breadcrumbSchema } from '~/data/seo'
+import { seoPages, localizeSeoPage } from '~/data/seoPages'
 
 const { L, lang } = useLandingI18n()
 const { toLocale, absolute } = useLocale()
@@ -19,7 +20,12 @@ const related = computed(() =>
 )
 const blogHome = computed(() => toLocale('/blog', lang.value))
 const relatedPath = (slug: string) => toLocale(`/blog/${slug}`, lang.value)
-const pricingHref = computed(() => (lang.value === 'hy' ? '/#pricing' : `/${lang.value}#pricing`))
+const signupHref = useSignupLink()
+// Contextual link to the pillar page this article supports (topic cluster).
+const pillar = computed(() => {
+  const p = article!.pillar ? seoPages[article!.pillar] : undefined
+  return p ? { to: toLocale(`/${p.slug}`, lang.value), title: localizeSeoPage(p, lang.value).h1 } : null
+})
 
 useI18nSeo(() => ({
   base: `/blog/${article!.slug}`,
@@ -39,7 +45,7 @@ useJsonLd(() => [
     headline: view.value.title,
     description: view.value.description,
     datePublished: article!.date,
-    dateModified: article!.date,
+    dateModified: article!.updated ?? article!.date,
     author: { '@type': 'Organization', name: SITE.brand, url: SITE.url },
     publisher: { '@type': 'Organization', name: SITE.brand, logo: { '@type': 'ImageObject', url: SITE.logo } },
     mainEntityOfPage: canonicalUrl.value,
@@ -47,8 +53,8 @@ useJsonLd(() => [
     inLanguage: lang.value,
   },
   breadcrumbSchema([
-    { name: 'Գլխավոր', url: SITE.url },
-    { name: 'Բլոգ', url: absolute(toLocale('/blog', lang.value)) },
+    { name: L.value.blog.home, url: absolute(toLocale('/', lang.value)) },
+    { name: L.value.blog.badge, url: absolute(toLocale('/blog', lang.value)) },
     { name: view.value.title, url: canonicalUrl.value },
   ]),
 ])
@@ -62,6 +68,10 @@ useJsonLd(() => [
       <span class="mt-6 block text-xs font-semibold uppercase tracking-wide text-indigo-500">{{ view.keyword }}</span>
       <h1 class="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl">{{ view.title }}</h1>
       <time class="mt-3 block text-sm text-slate-400">{{ new Date(view.date).toLocaleDateString(L.blog.locale, { year: 'numeric', month: 'long', day: 'numeric' }) }}</time>
+      <NuxtLink v-if="pillar" :to="pillar.to" class="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/60 px-4 py-3 text-sm transition hover:bg-indigo-50">
+        <span><span class="block text-xs font-semibold uppercase tracking-wide text-indigo-500">{{ L.blog.guideLead }}</span><span class="font-semibold text-slate-900">{{ pillar.title }}</span></span>
+        <span class="text-indigo-600" aria-hidden="true">→</span>
+      </NuxtLink>
 
       <div class="mt-8 space-y-5">
         <template v-for="(b, i) in view.body" :key="i">
@@ -74,7 +84,7 @@ useJsonLd(() => [
       <div class="mt-12 rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 p-8 text-center text-white">
         <h3 class="text-xl font-bold">{{ L.blog.ctaTitle }}</h3>
         <p class="mx-auto mt-2 max-w-md text-sm text-indigo-100">{{ L.blog.ctaText }}</p>
-        <NuxtLink :to="pricingHref" class="mt-5 inline-flex rounded-2xl bg-white px-6 py-3 text-sm font-bold text-indigo-700 shadow-lg transition hover:-translate-y-0.5">{{ L.blog.ctaBtn }}</NuxtLink>
+        <NuxtLink :to="signupHref" class="mt-5 inline-flex rounded-2xl bg-white px-6 py-3 text-sm font-bold text-indigo-700 shadow-lg transition hover:-translate-y-0.5">{{ L.blog.ctaBtn }}</NuxtLink>
       </div>
 
       <!-- Related -->

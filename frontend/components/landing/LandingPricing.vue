@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { openModal } = useLeadModal()
+const signupHref = useSignupLink()
 const { L } = useLandingI18n()
 
 // ── Billing periods ──────────────────────────────────────────────
@@ -73,6 +74,14 @@ const compareIcons = ['📱', '', '', '📋', '🗂️', '🌍', '⚙️', '🎨
         <p class="mx-auto mt-5 max-w-xl text-slate-500">
           {{ L.pricing.subtitle }}
         </p>
+        <!-- Free trial: every new restaurant starts with a month of Professional -->
+        <NuxtLink
+          :to="signupHref"
+          class="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
+        >
+          🎁 {{ L.pricing.trial }}
+          <span aria-hidden="true">→</span>
+        </NuxtLink>
       </LandingReveal>
 
       <!-- billing toggle -->
@@ -115,7 +124,8 @@ const compareIcons = ['📱', '', '', '📋', '🗂️', '🌍', '⚙️', '🎨
                     <span class="pb-1.5 text-lg font-semibold text-slate-400">֏{{ suffix }}</span>
                   </div>
                   <p class="mt-1 flex items-center gap-2 text-sm text-slate-500">
-                    ≈ {{ fmt(Math.round(starterNow.total / starterNow.months)) }} {{ L.pricing.perMonth }}
+                    <!-- per-month equivalent only for multi-month periods (monthly would repeat the big number) -->
+                    <template v-if="starterNow.months > 1">≈ {{ fmt(Math.round(starterNow.total / starterNow.months)) }} {{ L.pricing.perMonth }}</template>
                     <span v-if="starterNow.save" class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">{{ L.pricing.save }} {{ fmt(starterNow.save) }} ֏</span>
                     <span v-else-if="starterNow.free" class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">{{ L.pricing.freeMonths }}</span>
                   </p>
@@ -123,9 +133,9 @@ const compareIcons = ['📱', '', '', '📋', '🗂️', '🌍', '⚙️', '🎨
               </Transition>
             </div>
 
-            <button type="button" class="mt-6 rounded-2xl border border-slate-300 py-3 text-center text-sm font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white" @click="openModal('Starter')">
+            <NuxtLink :to="signupHref" class="mt-6 rounded-2xl border border-slate-300 py-3 text-center text-sm font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white">
               {{ L.pricing.startBtn }}
-            </button>
+            </NuxtLink>
 
             <ul class="mt-7 space-y-3 text-sm">
               <li v-for="f in starterFeatures" :key="f" class="flex gap-2.5 text-slate-600">
@@ -156,7 +166,8 @@ const compareIcons = ['📱', '', '', '📋', '🗂️', '🌍', '⚙️', '🎨
                     <span class="pb-1.5 text-lg font-semibold text-indigo-200">֏{{ suffix }}</span>
                   </div>
                   <p v-if="period !== 'monthly'" class="mt-1 flex items-center gap-2 text-sm text-indigo-100/80">
-                    ≈ {{ fmt(Math.round(proNow.total / proNow.months)) }} {{ L.pricing.perMonth }}
+                    <!-- per-month equivalent only for multi-month periods (monthly would repeat the big number) -->
+                    <template v-if="proNow.months > 1">≈ {{ fmt(Math.round(proNow.total / proNow.months)) }} {{ L.pricing.perMonth }}</template>
                     <span v-if="proNow.save" class="rounded-full bg-emerald-400/90 px-2 py-0.5 text-[11px] font-bold text-emerald-950">{{ L.pricing.save }} {{ fmt(proNow.save) }} ֏</span>
                     <span v-else-if="proNow.free" class="rounded-full bg-amber-400/90 px-2 py-0.5 text-[11px] font-bold text-amber-950">{{ L.pricing.freeMonths }}</span>
                   </p>
@@ -164,9 +175,9 @@ const compareIcons = ['📱', '', '', '📋', '🗂️', '🌍', '⚙️', '🎨
               </Transition>
             </div>
 
-            <button type="button" class="mt-6 rounded-2xl bg-white py-3 text-center text-sm font-bold text-indigo-700 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl" @click="openModal('Professional')">
+            <NuxtLink :to="signupHref" class="mt-6 rounded-2xl bg-white py-3 text-center text-sm font-bold text-indigo-700 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">
               {{ L.pricing.choosePro }}
-            </button>
+            </NuxtLink>
 
             <ul class="mt-7 space-y-3 text-sm">
               <li v-for="f in proFeatures" :key="f" class="flex gap-2.5 text-indigo-50">
@@ -192,7 +203,7 @@ const compareIcons = ['📱', '', '', '📋', '🗂️', '🌍', '⚙️', '🎨
                     <span class="pb-1.5 text-lg font-semibold text-slate-400">֏{{ suffix }}</span>
                   </div>
                   <p class="mt-1 flex items-center gap-2 text-sm text-slate-500">
-                    ≈ {{ fmt(Math.round(bizNow.total / bizNow.months)) }} {{ L.pricing.perMonth }} · {{ L.pricing.customShort }}
+                    <template v-if="bizNow.months > 1">≈ {{ fmt(Math.round(bizNow.total / bizNow.months)) }} {{ L.pricing.perMonth }} · </template>{{ L.pricing.customShort }}
                   </p>
                 </div>
               </Transition>

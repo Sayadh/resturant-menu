@@ -148,6 +148,10 @@ model Restaurant {
   serviceChargePercent Int     @default(10) // used when mode = 'percent'
 
   isActive      Boolean   @default(true)
+  /// Self-signup trial: full Professional until this instant. Afterwards the
+  /// public menu stays up but the admin is read-only unless a payment covers
+  /// today (isTrialLocked). NULL = not a trial tenant.
+  trialEndsAt   DateTime?
   deletedAt     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

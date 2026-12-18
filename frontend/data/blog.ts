@@ -3,10 +3,9 @@
 // data entry rendered by pages/blog/[slug].vue with its own <title>,
 // description, canonical and Article JSON-LD.
 //
-// i18n note: the Armenian fields are the DEFAULT (SSR-rendered) content and
-// drive <head> meta + JSON-LD, so SEO keyword targeting stays in `hy`. The
-// `i18n.ru` / `i18n.en` blocks provide the VISIBLE translation shown when the
-// visitor switches language client-side (see useLandingI18n + localizeArticle).
+// i18n: Armenian is the base article (/blog/<slug>); `i18n.ru` / `i18n.en` are
+// full translations served at /ru/blog/<slug> and /en/blog/<slug> with their
+// own <title>/description and hreflang alternates.
 // ─────────────────────────────────────────────────────────────────────────
 export interface BlogBlock { h2?: string; p: string }
 
@@ -20,7 +19,12 @@ export interface BlogContent {
 export interface BlogArticle extends BlogContent {
   slug: string
   date: string // ISO yyyy-mm-dd
+  /** Last substantial content update (ISO) → Article dateModified + sitemap lastmod. */
+  updated?: string
   keyword: string
+  /** Slug of the keyword pillar page (data/seoPages) this article supports;
+   *  rendered as a contextual internal link. */
+  pillar?: string
   published: boolean
   i18n?: { ru: BlogContent; en: BlogContent }
 }
@@ -31,35 +35,48 @@ export const blogArticles: BlogArticle[] = [
   {
     slug: 'what-is-qr-menu',
     title: 'Ինչ է QR Menu-ն և ինչպես է այն աշխատում',
-    description: 'QR Menu-ն թվային մենյու է, որը հաճախորդը բացում է հեռախոսով՝ QR կոդը սկանավորելով։ Բացատրում ենք ինչ է դա և ինչպես է աշխատում։',
+    description: 'QR Menu-ն թվային մենյու է, որը հյուրը բացում է հեռախոսի տեսախցիկով։ Ինչպես է աշխատում, ինչ արժե Հայաստանում և ինչպես գործարկել մեկ օրում։',
     date: '2026-07-01',
+    updated: '2026-12-17',
     keyword: 'QR Menu',
-    excerpt: 'QR Menu-ն ժամանակակից թվային մենյու է, որը փոխարինում է թղթային մենյուին։ Ահա թե ինչ է դա և ինչպես է աշխատում։',
+    pillar: 'qr-menu',
+    excerpt: 'QR Menu-ն ժամանակակից թվային մենյու է, որը փոխարինում է թղթայինին։ Ինչ է դա, ինչպես է աշխատում և ինչ արժե Հայաստանում։',
     body: [
-      { p: 'QR Menu-ն ռեստորանի կամ սրճարանի թվային մենյու է, որը հաճախորդը բացում է իր հեռախոսով՝ սեղանի վրա տեղադրված QR կոդը սկանավորելով։ Ոչ մի հավելված ներբեռնելու կարիք չկա — բավական է բացել տեսախցիկը։' },
-      { h2: 'Ինչպես է այն աշխատում', p: 'Ռեստորանը ստեղծում է իր թվային մենյուն, ստանում եզակի QR կոդ և տպում այն սեղանների վրա։ Հաճախորդը սկանավորում է կոդը և ակնթարթորեն տեսնում ամբողջ մենյուն՝ լուսանկարներով, գներով և նկարագրություններով։' },
-      { h2: 'Ինչու է դա հարմար', p: 'QR Menu-ն միշտ արդիական է․ գնի կամ ապրանքի ցանկացած փոփոխություն երևում է անմիջապես, առանց վերատպելու։ Այն նաև կարող է լինել բազմալեզու՝ հայերեն, ռուսերեն և անգլերեն։' },
+      { p: 'QR Menu-ն ռեստորանի, սրճարանի կամ բարի թվային մենյուն է, որը հյուրը բացում է իր հեռախոսով՝ սեղանի QR կոդը սկանավորելով։ Հավելված ներբեռնելու կարիք չկա, բավական է iPhone-ի կամ Android-ի տեսախցիկը։ Երևանում QR մենյուն արդեն սովորական է, հատկապես այնտեղ, որտեղ շատ են զբոսաշրջիկներն ու տարբեր լեզուներով խոսող հյուրերը։' },
+      { h2: 'Ինչպես է աշխատում QR Menu-ն', p: 'Հաստատությունը լրացնում է մենյուն կառավարման վահանակում, համակարգը ստեղծում է մենյուի մշտական հասցեն և QR կոդը։ Կոդը տպվում է և դրվում սեղաններին։ Հյուրը սկանավորում է այն և բացում մենյուն՝ լուսանկարներով, գներով և նկարագրություններով։ Գնի կամ ապրանքի ցանկացած փոփոխություն երևում է անմիջապես։' },
+      { h2: 'Ինչ է տեսնում հյուրը', p: 'Մենյուն բացվում է հյուրի լեզվով՝ հայերեն, ռուսերեն կամ անգլերեն, բաժիններով և կատեգորիաներով։ Հյուրը կարող է որոնել ուտեստ, տեսնել՝ ինչն է այս պահին առկա, և նայել լուսանկարները՝ նախքան պատվիրելը։' },
+      { h2: 'Ինչու է QR Menu-ն պետք հայկական հաստատություններին', p: 'Գները հաճախ են փոխվում, իսկ ամեն վերատպումը ծախս է։ Հյուրերը խոսում են տարբեր լեզուներով։ Վաճառված ուտեստը պետք է արագ թաքցնել։ QR Menu-ն լուծում է այս բոլոր խնդիրները. մեկ անգամ տպված կոդը մշտապես ցույց է տալիս արդիական մենյուն 3 լեզվով։' },
+      { h2: 'Ինչ արժե QR Menu-ն Հայաստանում', p: 'menus.am-ում առաջին 30 օրն անվճար է՝ Professional փաթեթի բոլոր հնարավորություններով և առանց բանկային քարտի։ Հետո՝ Starter՝ 4 900 ֏/ամիս, Professional՝ 9 900 ֏/ամիս, Business՝ 29 900 ֏/ամսից։' },
+      { h2: 'Ինչպես գործարկել QR Menu-ն մեկ օրում', p: 'Գրանցվեք menus.am-ում, ընտրեք դիզայն, ավելացրեք բաժիններն ու ապրանքները, թարգմանեք մենյուն AI-ով և ներբեռնեք QR կոդը։ Փոքր մենյուն կարելի է պատրաստել մեկ երեկոյում, իսկ հաջորդ օրը արդեն դնել սեղաններին։' },
     ],
     published: true,
     i18n: {
       ru: {
-        title: 'Что такое QR Menu и как оно работает',
-        description: 'QR Menu — это цифровое меню, которое гость открывает на телефоне, сканируя QR-код. Объясняем, что это и как работает.',
-        excerpt: 'QR Menu — это современное цифровое меню, которое заменяет бумажное. Вот что это такое и как оно работает.',
+        title: 'Что такое QR-меню и как оно работает: гид для ресторанов Армении',
+        description: 'QR-меню — цифровое меню, которое гость открывает камерой телефона. Как оно работает, сколько стоит в Армении и как запустить его за один день.',
+        excerpt: 'QR-меню заменяет бумажное меню в ресторанах и кафе Еревана. Что это такое, как работает и сколько стоит в Армении.',
         body: [
-          { p: 'QR Menu — это цифровое меню ресторана или кафе, которое гость открывает на своём телефоне, сканируя QR-код на столе. Никаких приложений скачивать не нужно — достаточно открыть камеру.' },
-          { h2: 'Как это работает', p: 'Заведение создаёт своё цифровое меню, получает уникальный QR-код и печатает его для столов. Гость сканирует код и мгновенно видит всё меню — с фото, ценами и описаниями.' },
-          { h2: 'Почему это удобно', p: 'QR Menu всегда актуально: любое изменение цены или товара отображается сразу, без перепечатки. Оно также может быть многоязычным — армянский, русский и английский.' },
+          { p: 'QR-меню (QR Menu) — это цифровое меню ресторана, кафе или бара, которое гость открывает на своём телефоне, отсканировав QR-код на столе. Приложение не нужно — достаточно камеры iPhone или Android. В Ереване QR-меню уже стало нормой, особенно там, где много туристов и гостей, говорящих на разных языках.' },
+          { h2: 'Как работает QR-меню', p: 'Заведение заполняет меню в панели управления, система создаёт постоянный адрес меню и QR-код. Код печатают и ставят на столы. Гость сканирует его и открывает меню с фото, ценами и описаниями. Любое изменение цены или блюда видно сразу.' },
+          { h2: 'Что видит гость', p: 'Меню открывается на языке гостя — армянском, русском или английском — с разделами и категориями. Гость может найти блюдо через поиск, увидеть, что сейчас в наличии, и посмотреть фото до заказа.' },
+          { h2: 'Зачем QR-меню ресторану в Армении', p: 'Цены меняются часто, а каждая перепечатка стоит денег. Гости говорят на армянском, русском и английском. Проданное блюдо нужно быстро убрать из меню. QR-меню решает всё это: один раз напечатанный код всегда показывает актуальное меню на трёх языках.' },
+          { h2: 'QR-меню или бумажное меню', p: 'Бумажное меню изнашивается, его дорого обновлять, и оно не умеет переключать языки. QR-меню обновляется в один клик, всегда чистое и показывает реальные цены и наличие. Многие заведения оставляют пару бумажных экземпляров, а основным делают QR-меню.' },
+          { h2: 'Сколько стоит QR-меню в Армении', p: 'На menus.am первые 30 дней бесплатно — со всеми возможностями Professional и без банковской карты. Далее: Starter — 4 900 ֏/мес, Professional — 9 900 ֏/мес, Business — от 29 900 ֏/мес. Все цены — в драмах.' },
+          { h2: 'Как запустить QR-меню за один день', p: 'Зарегистрируйтесь на menus.am, выберите дизайн, добавьте разделы и блюда, переведите меню с помощью AI и скачайте QR-код. Небольшое меню можно подготовить за вечер, а на следующий день поставить коды на столы.' },
+          { h2: 'Нужен ли гостю интернет?', p: 'Да, нужен мобильный интернет или Wi-Fi. Поэтому многие заведения указывают название и пароль Wi-Fi рядом с QR-кодом или прямо в меню.' },
         ],
       },
       en: {
         title: 'What is a QR Menu and how does it work',
-        description: 'A QR Menu is a digital menu the guest opens on their phone by scanning a QR code. We explain what it is and how it works.',
-        excerpt: 'A QR Menu is a modern digital menu that replaces the paper one. Here is what it is and how it works.',
+        description: 'A QR Menu is a digital menu the guest opens with their phone camera. How it works, what it costs in Armenia and how to launch one in a day.',
+        excerpt: 'A QR Menu is a modern digital menu that replaces the paper one. What it is, how it works and what it costs in Armenia.',
         body: [
-          { p: 'A QR Menu is a restaurant or café’s digital menu that the guest opens on their phone by scanning a QR code placed on the table. No app to download — just open the camera.' },
-          { h2: 'How it works', p: 'The venue creates its digital menu, gets a unique QR code and prints it for the tables. The guest scans the code and instantly sees the full menu — with photos, prices and descriptions.' },
-          { h2: 'Why it’s convenient', p: 'A QR Menu is always up to date: any price or item change appears immediately, with no reprinting. It can also be multilingual — Armenian, Russian and English.' },
+          { p: 'A QR Menu is a restaurant, café or bar’s digital menu that the guest opens on their phone by scanning the QR code on the table. No app is needed — an iPhone or Android camera is enough. In Yerevan QR menus are already the norm, especially where there are many tourists and guests who speak different languages.' },
+          { h2: 'How a QR Menu works', p: 'The venue fills in its menu in the admin panel and the system creates the menu’s permanent address and QR code. The code is printed and placed on the tables. The guest scans it and opens the menu with photos, prices and descriptions. Any price or item change shows up immediately.' },
+          { h2: 'What the guest sees', p: 'The menu opens in the guest’s language — Armenian, Russian or English — organised into sections and categories. The guest can search for a dish, see what is available right now and look at photos before ordering.' },
+          { h2: 'Why venues in Armenia need a QR Menu', p: 'Prices change often and every reprint costs money. Guests speak different languages. Sold-out dishes need to disappear fast. A QR Menu solves all of this: a code printed once always shows the current menu in three languages.' },
+          { h2: 'What a QR Menu costs in Armenia', p: 'On menus.am the first 30 days are free with everything in Professional and no credit card. Then Starter is 4,900 ֏/month, Professional 9,900 ֏/month and Business from 29,900 ֏/month.' },
+          { h2: 'How to launch a QR Menu in one day', p: 'Sign up on menus.am, choose a design, add sections and products, translate the menu with AI and download the QR code. A small menu can be ready in an evening and on the tables the next day.' },
         ],
       },
     },
@@ -70,6 +87,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'QR Menu vs թղթային մենյու․ ծախս, արագություն, հիգիենա և ճկունություն։ Համեմատում ենք երկուսը։',
     date: '2026-07-02',
     keyword: 'QR Menu',
+    pillar: 'qr-menu',
     excerpt: 'Թղթային մենյուն թանկ է և արագ հնանում։ Ահա 5 պատճառ, թե ինչու QR Menu-ն ավելի լավն է։',
     body: [
       { p: 'Թղթային մենյուն ծանոթ է բոլորին, բայց ունի թերություններ․ վերատպությունը ծախսատար է, փոփոխությունները դանդաղ են, իսկ մենյուն արագ մաշվում է։ QR Menu-ն լուծում է այս բոլորը։' },
@@ -106,38 +124,53 @@ export const blogArticles: BlogArticle[] = [
   {
     slug: 'how-to-create-qr-menu',
     title: 'Ինչպես ստեղծել QR Menu ձեր ռեստորանի համար',
-    description: 'Քայլ առ քայլ ուղեցույց՝ ինչպես ստեղծել QR Menu ձեր ռեստորանի կամ սրճարանի համար menus.am-ում։',
+    description: 'Քայլ առ քայլ՝ ինչպես ստեղծել QR մենյու ռեստորանի կամ սրճարանի համար՝ գրանցումից մինչև տպված QR կոդ։ 30 օր անվճար, 3 լեզվով։',
     date: '2026-07-03',
+    updated: '2026-12-17',
     keyword: 'QR Menu',
-    excerpt: 'QR Menu ստեղծելը տևում է րոպեներ։ Ահա պարզ քայլերը՝ գրանցումից մինչև տպված QR կոդ։',
+    pillar: 'qr-menu',
+    excerpt: 'QR Menu ստեղծելը տևում է րոպեներ։ Ահա պարզ քայլերը՝ գրանցումից մինչև սեղանին դրված QR կոդ։',
     body: [
-      { p: 'QR Menu ստեղծելը հեշտ է և չի պահանջում տեխնիկական գիտելիք։ Ահա հիմնական քայլերը menus.am-ում։' },
-      { h2: '1. Գրանցվեք և ընտրեք թեմա', p: 'Ստեղծեք հաշիվ և ընտրեք ձեր բրենդին համապատասխան պրեմիում թեմա։' },
-      { h2: '2. Ավելացրեք մենյուն', p: 'Ադմին վահանակից ավելացրեք բաժիններ, կատեգորիաներ և ապրանքներ՝ գներով, նկարագրություններով և լուսանկարներով, 3 լեզվով։' },
-      { h2: '3. Ստացեք QR կոդը', p: 'Համակարգը ավտոմատ գեներացնում է ձեր QR կոդը։ Տպեք այն և տեղադրեք սեղանների վրա — պատրաստ է։' },
+      { p: 'QR Menu ստեղծելը տեխնիկական գիտելիք չի պահանջում։ Ահա ամբողջ ճանապարհը menus.am-ում՝ գրանցումից մինչև սեղանին դրված QR կոդ։' },
+      { h2: '1. Գրանցվեք', p: 'Լրացրեք հաստատության անունը, ընտրեք մենյուի հասցեն (օրինակ՝ menus.am/ձեր-սրճարանը), email-ը և հեռախոսահամարը։ Առաջին 30 օրն անվճար է՝ առանց բանկային քարտի։' },
+      { h2: '2. Ընտրեք դիզայն', p: 'Ընտրեք ձեր բրենդին համապատասխան պրեմիում դիզայն և ավելացրեք լոգոն ու շապիկի լուսանկարը։ Դիզայնը կարելի է փոխել ցանկացած պահի։' },
+      { h2: '3. Կառուցեք մենյուի կառուցվածքը', p: 'Ստեղծեք բաժիններ (օրինակ՝ Խոհանոց և Բար), իսկ դրանց մեջ՝ կատեգորիաներ (Աղցաններ, Տաք ուտեստներ, Ըմպելիքներ)։ Լավ կառուցվածքը օգնում է հյուրին արագ գտնել ուզածը։' },
+      { h2: '4. Ավելացրեք ապրանքներ, լուսանկարներ և նկարագրություններ', p: 'Յուրաքանչյուր ապրանքի համար լրացրեք անունը, գինը և կարճ նկարագրություն, ավելացրեք լուսանկար։ AI-ը կարող է գրել ախորժելի նկարագրություններ մեկ սեղմումով։' },
+      { h2: '5. Թարգմանեք մենյուն', p: 'AI թարգմանությունը մի քանի վայրկյանում թարգմանում է մենյուն հայերեն, ռուսերեն և անգլերեն։ Ցանկացած տեքստ կարող եք ձեռքով ճշգրտել։' },
+      { h2: '6. Տպեք QR կոդը', p: 'Ներբեռնեք QR կոդը և տպեք առնվազն 3×3 սմ չափով, մուգ գույնով բաց ֆոնի վրա։ Դրեք յուրաքանչյուր սեղանին և մուտքի մոտ, տպելուց առաջ ստուգեք iPhone-ով և Android-ով։' },
+      { h2: '7. Թարմացրեք ցանկացած պահի', p: 'Գներն ու ապրանքները փոխվում են կառավարման վահանակից, իսկ վաճառված ուտեստը թաքցվում է մեկ սեղմումով։ QR կոդը մշտական է, այն վերատպելու կարիք չկա։' },
     ],
     published: true,
     i18n: {
       ru: {
-        title: 'Как создать QR Menu для вашего ресторана',
-        description: 'Пошаговое руководство: как создать QR Menu для вашего ресторана или кафе на menus.am.',
-        excerpt: 'Создание QR Menu занимает минуты. Вот простые шаги — от регистрации до напечатанного QR-кода.',
+        title: 'Как создать QR-меню для ресторана или кафе в Армении: пошаговая инструкция',
+        description: 'Пошагово: как сделать QR-меню для ресторана или кафе в Ереване — от регистрации до печати QR-кода. 30 дней бесплатно, на армянском, русском и английском.',
+        excerpt: 'Создать QR-меню можно за один вечер. Пошаговая инструкция для ресторанов и кафе Армении — от регистрации до кода на столе.',
         body: [
-          { p: 'Создать QR Menu легко и не требует технических знаний. Вот основные шаги на menus.am.' },
-          { h2: '1. Зарегистрируйтесь и выберите тему', p: 'Создайте аккаунт и выберите премиум-тему под ваш бренд.' },
-          { h2: '2. Добавьте меню', p: 'В админ-панели добавьте разделы, категории и товары — с ценами, описаниями и фото, на 3 языках.' },
-          { h2: '3. Получите QR-код', p: 'Система автоматически генерирует ваш QR-код. Распечатайте его и разместите на столах — готово.' },
+          { p: 'Чтобы сделать QR-меню, не нужны программисты и технические знания. Ниже — весь путь на menus.am: от регистрации до QR-кода на столе. Инструкция написана для ресторанов, кафе и баров Армении, где меню обычно нужно на армянском, русском и английском.' },
+          { h2: 'Шаг 1. Зарегистрируйтесь', p: 'Укажите название заведения, адрес меню (например, menus.am/vashe-kafe), email и телефон. Первые 30 дней — бесплатно, со всеми возможностями Professional и без банковской карты.' },
+          { h2: 'Шаг 2. Выберите дизайн', p: 'Выберите премиум-дизайн под ваш бренд, добавьте логотип и обложку. Дизайн можно сменить в любой момент — меню и QR-код останутся прежними.' },
+          { h2: 'Шаг 3. Постройте структуру меню', p: 'Создайте разделы (например, «Кухня» и «Бар»), а внутри — категории: салаты, горячие блюда, десерты, напитки. Понятная структура помогает гостю быстрее найти нужное и чаще заказывать.' },
+          { h2: 'Шаг 4. Добавьте блюда, фото и описания', p: 'Для каждого блюда укажите название, цену в драмах и короткое описание, загрузите фото. AI напишет аппетитные описания в один клик — их можно отредактировать.' },
+          { h2: 'Шаг 5. Переведите меню на три языка', p: 'AI-перевод за несколько секунд переводит меню на армянский, русский и английский. Для Еревана это особенно важно: значительная часть гостей — русскоязычные и англоязычные туристы.' },
+          { h2: 'Шаг 6. Распечатайте QR-код', p: 'Скачайте QR-код и печатайте его размером не меньше 3×3 см, тёмным цветом на светлом фоне. Поставьте на каждый стол, у входа и на витрине, добавьте подпись «Сканируйте меню». Перед печатью проверьте на iPhone и Android.' },
+          { h2: 'Шаг 7. Обновляйте меню в любой момент', p: 'Цены и блюда меняются в панели управления, проданное блюдо скрывается одним нажатием. QR-код постоянный — перепечатывать его не нужно.' },
+          { h2: 'Сколько это стоит', p: 'Первые 30 дней бесплатно. Далее: Starter — 4 900 ֏/мес (до 250 товаров, 2 языка), Professional — 9 900 ֏/мес (без ограничений, 3 языка, AI, все дизайны), Business — от 29 900 ֏/мес. После пробного периода меню продолжает работать для гостей.' },
         ],
       },
       en: {
         title: 'How to create a QR Menu for your restaurant',
-        description: 'A step-by-step guide: how to create a QR Menu for your restaurant or café on menus.am.',
-        excerpt: 'Creating a QR Menu takes minutes. Here are the simple steps — from sign-up to a printed QR code.',
+        description: 'Step by step: how to create a QR menu for your restaurant or café — from sign-up to a printed QR code. Free for 30 days, in 3 languages.',
+        excerpt: 'Creating a QR Menu takes minutes. Here are the simple steps — from sign-up to a QR code on the table.',
         body: [
-          { p: 'Creating a QR Menu is easy and requires no technical knowledge. Here are the main steps on menus.am.' },
-          { h2: '1. Sign up and choose a theme', p: 'Create an account and pick a premium theme that matches your brand.' },
-          { h2: '2. Add your menu', p: 'From the admin panel, add sections, categories and products — with prices, descriptions and photos, in 3 languages.' },
-          { h2: '3. Get your QR code', p: 'The system automatically generates your QR code. Print it and place it on the tables — done.' },
+          { p: 'Creating a QR Menu requires no technical knowledge. Here is the whole path on menus.am — from sign-up to a QR code on the table.' },
+          { h2: '1. Sign up', p: 'Enter your venue name, choose your menu address (for example menus.am/your-cafe), your email and phone. The first 30 days are free, with no credit card.' },
+          { h2: '2. Choose a design', p: 'Pick a premium design that matches your brand and add your logo and cover photo. You can change the design at any time.' },
+          { h2: '3. Build the menu structure', p: 'Create sections (for example Kitchen and Bar) and categories inside them (Salads, Hot dishes, Drinks). A clear structure helps guests find what they want quickly.' },
+          { h2: '4. Add products, photos and descriptions', p: 'For each product add a name, price and short description, and upload a photo. AI can write appetizing descriptions in one click.' },
+          { h2: '5. Translate the menu', p: 'AI translation translates the menu into Armenian, Russian and English in seconds. You can fine-tune any text by hand.' },
+          { h2: '6. Print the QR code', p: 'Download the QR code and print it at least 3×3 cm, dark on a light background. Place it on every table and at the entrance, and test it with an iPhone and an Android before printing.' },
+          { h2: '7. Update any time', p: 'Prices and products change from the admin panel and a sold-out dish hides in one tap. The QR code is permanent, so there is nothing to reprint.' },
         ],
       },
     },
@@ -148,6 +181,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'Ինչ չափանիշներով ընտրել QR Menu համակարգ․ բազմալեզու աջակցություն, թեմաներ, կառավարում և գին։',
     date: '2026-07-04',
     keyword: 'QR Menu',
+    pillar: 'qr-menu',
     excerpt: 'Ինչպես ընտրել ճիշտ QR Menu համակարգը ձեր բիզնեսի համար։ Հիմնական չափանիշները։',
     body: [
       { p: 'Շուկայում կան բազմաթիվ QR Menu համակարգեր։ Ահա հիմնական չափանիշները, որոնց վրա արժե ուշադրություն դարձնել ընտրելիս։' },
@@ -184,6 +218,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'Ինչպես ակնթարթորեն թարմացնել ձեր ռեստորանի մենյուն առցանց՝ գներ, ապրանքներ, հասանելիություն։',
     date: '2026-07-05',
     keyword: 'Online Menu',
+    pillar: 'online-menu',
     excerpt: 'Առցանց մենյուն թարմացվում է վայրկյանների ընթացքում։ Ահա ինչպես։',
     body: [
       { p: 'Թվային մենյուի ամենամեծ առավելություններից մեկը ակնթարթային թարմացումն է։ Ահա ինչպես դա անել առցանց։' },
@@ -220,6 +255,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'Թվային մենյուի առավելությունները ռեստորանների և սրճարանների համար՝ ծախս, փորձառություն, ճկունություն։',
     date: '2026-07-06',
     keyword: 'Digital Menu',
+    pillar: 'restaurant-menu',
     excerpt: 'Թվային մենյուն ոչ միայն ժամանակակից է, այլև խնայող ու ճկուն։ Ահա ինչու։',
     body: [
       { p: 'Թվային մենյուն արագ դառնում է ստանդարտ սննդի ոլորտում։ Ահա հիմնական պատճառները, թե ինչու են բիզնեսներն ընտրում այն։' },
@@ -256,6 +292,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'QR Menu-ի հիմնական առավելությունները ռեստորանների համար՝ արագություն, ճկունություն, խնայողություն, հիգիենա։',
     date: '2026-07-07',
     keyword: 'QR Menu',
+    pillar: 'qr-menu',
     excerpt: 'QR Menu-ի 6 հիմնական առավելությունը, որ կփոխեն ձեր ռեստորանի աշխատանքը։',
     body: [
       { p: 'QR Menu-ն առաջարկում է մի շարք առավելություններ ինչպես բիզնեսի, այնպես էլ հաճախորդի համար։' },
@@ -292,6 +329,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'Ամբողջական ուղեցույց ռեստորանի թվային մենյուի մասին՝ ինչպես ստեղծել, կառավարել և օպտիմիզացնել այն։',
     date: '2026-07-08',
     keyword: 'Restaurant Menu',
+    pillar: 'restaurant-menu',
     excerpt: 'Ամեն ինչ, ինչ պետք է իմանաք ռեստորանի թվային մենյուի մասին՝ մեկ ուղեցույցում։',
     body: [
       { p: 'Ռեստորանի թվային մենյուն (Restaurant Digital Menu) ձեր ապրանքների ամբողջական թվային ներկայացումն է։ Այս ուղեցույցը ընդգրկում է հիմունքները։' },
@@ -328,6 +366,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'Online Menu-ի և թղթային մենյուի համեմատություն․ ո՞րն է ավելի լավը ձեր ռեստորանի համար։',
     date: '2026-07-09',
     keyword: 'Online Menu',
+    pillar: 'online-menu',
     excerpt: 'Online Menu թե՞ թղթ․ ուղիղ համեմատություն՝ գնի, արագության և փորձառության վրա։',
     body: [
       { p: 'Online Menu-ն և թղթային մենյուն սպասարկում են նույն նպատակին, բայց շատ տարբեր են արդյունավետությամբ։' },
@@ -370,7 +409,8 @@ export const blogArticles: BlogArticle[] = [
       { h2: 'Տեղական կարիքներ', p: 'Հայկական բիզնեսներին պետք է հայերեն ինտերֆեյս, դրամով գնագոյացում և բազմալեզու մենյու տեղացիների ու զբոսաշրջիկների համար։' },
       { h2: 'menus.am-ը', p: 'menus.am-ը հայկական հարթակ է, ստեղծված հենց այս կարիքների համար՝ տեղական աջակցությամբ և հայկական խոհանոցին հարմար թեմաներով։' },
     ],
-    published: true,
+    // Merged into the /qr-menu-armenia pillar page (301 in nuxt.config routeRules).
+    published: false,
     i18n: {
       ru: {
         title: 'QR Menu Armenia — QR-меню в Армении',
@@ -400,6 +440,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'Ինչպես ընտրել լավագույն QR Menu հարթակը Հայաստանում․ չափանիշներ, համեմատություն և ինչու menus.am-ը տեղական լավագույն ընտրությունն է։',
     date: '2026-07-12',
     keyword: 'QR Menu Armenia',
+    pillar: 'qr-menu-armenia',
     excerpt: 'Ինչ չափանիշներով ընտրել QR Menu հարթակ Հայաստանում, և ինչու menus.am-ը տեղական բիզնեսների համար լավագույն տարբերակն է։',
     body: [
       { p: 'QR Menu-ն Հայաստանում արագ դառնում է ստանդարտ ռեստորանների, սրճարանների և բարերի համար։ Բայց հարթակ ընտրելիս կարևոր է նայել ոչ միայն գնին, այլև տեղական կարիքներին՝ հայերեն ինտերֆեյս, դրամով գնագոյացում և բազմալեզու մենյու։ Ահա հիմնական չափանիշները և ինչու menus.am-ը առաջատարն է տեղական շուկայում։' },
@@ -442,6 +483,7 @@ export const blogArticles: BlogArticle[] = [
     description: 'QR Menu ռեստորանի համար՝ ինչ է դա, ինչ առավելություններ ունի և ինչպես ստեղծել ձեր ռեստորանի QR մենյուն րոպեների ընթացքում menus.am-ում։',
     date: '2026-07-13',
     keyword: 'QR Menu',
+    pillar: 'qr-menu',
     excerpt: 'QR Menu-ն ռեստորանի համար դառնում է ստանդարտ․ ահա ինչ է դա, ինչ է տալիս և ինչպես ստեղծել ձերը։',
     body: [
       { p: 'Ռեստորանների համար QR Menu-ն այլևս նորություն չէ, այլ ստանդարտ։ Հաճախորդը սկանավորում է սեղանի QR կոդը հեռախոսով և ակնթարթորեն տեսնում ամբողջ մենյուն՝ լուսանկարներով, գներով և նկարագրություններով։ Այս ուղեցույցում կպատմենք, թե ինչ է QR Menu-ն ռեստորանի համար, ինչ առավելություններ ունի և ինչպես ստեղծել ձերը րոպեների ընթացքում։' },
@@ -497,7 +539,8 @@ export const blogArticles: BlogArticle[] = [
       { h2: 'Բազմալեզու QR Menu', p: 'Ներկայացրեք ձեր մենյուն հայերեն, ռուսերեն և անգլերեն՝ ավտոմատ լեզվի փոխարկումով։ Զբոսաշրջիկների և բազմազգ հաճախորդների համար բազմալեզու մենյուն մեծացնում է պատվերները և բարելավում փորձառությունը։' },
       { h2: 'QR Menu-ի գինը menus.am-ում', p: 'menus.am-ում QR Menu-ն սկսվում է ամսական 4 900 ֏-ից՝ Starter փաթեթով, որը ներառում է կառավարման վահանակ, 2 լեզու և պրեմիում մենյու։ Professional և Business փաթեթներն ավելացնում են անսահմանափակ ապրանքներ, 3 լեզու, բոլոր թեմաներն ու AI հնարավորությունները՝ տեղական աջակցությամբ և դրամով գնագոյացմամբ։' },
     ],
-    published: true,
+    // Merged into the /qr-menu pillar page (301 in nuxt.config routeRules).
+    published: false,
     i18n: {
       ru: {
         title: 'QR Menu',
@@ -531,9 +574,7 @@ export const blogArticles: BlogArticle[] = [
   },
 ]
 
-/** Return the article with its visible fields swapped to the chosen language.
- *  `hy` (or a missing translation) returns the base article unchanged, so SSR
- *  and <head>/JSON-LD keep the Armenian content for SEO. */
+/** Return the article in the chosen language (base Armenian article for `hy`). */
 export const localizeArticle = (a: BlogArticle, lang: BlogLang): BlogArticle => {
   if (lang === 'hy' || !a.i18n?.[lang]) return a
   const t = a.i18n[lang]
@@ -544,3 +585,6 @@ export const publishedArticles = () =>
   [...blogArticles].filter((a) => a.published).sort((a, b) => b.date.localeCompare(a.date))
 
 export const getArticle = (slug: string) => blogArticles.find((a) => a.slug === slug && a.published)
+
+/** Published articles that support a given pillar page (internal linking). */
+export const articlesForPillar = (pillar: string) => publishedArticles().filter((a) => a.pillar === pillar)

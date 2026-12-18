@@ -1,4 +1,4 @@
-import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
+import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator'
 
 export class UpdateRestaurantDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(120)
@@ -16,6 +16,12 @@ export class UpdateRestaurantDto {
   // Subscription plan (super-admin assigns which tier the restaurant is on).
   @IsOptional() @IsIn(['free', 'pro', 'business'])
   planKey?: 'free' | 'pro' | 'business'
+
+  // Free-trial end day ('YYYY-MM-DD', runs through that day in Yerevan);
+  // null clears it (the restaurant is no longer a trial tenant).
+  @ValidateIf((_, v) => v !== null && v !== undefined)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'trialEndsAt must be YYYY-MM-DD' })
+  trialEndsAt?: string | null
 
   // Contact info managed from the super-admin panel.
   @IsOptional() @IsString() @MaxLength(300)
